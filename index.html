@@ -1444,6 +1444,13 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 #camv .cambar[hidden]{display:none}
 #camv .camsnap{width:72px;height:72px;border:5px solid #fff;background:rgba(255,255,255,.35);border-radius:50%!important;cursor:pointer}
 #camv .cambar .btn{min-width:120px;justify-content:center}
+.wxh{display:flex;align-items:stretch;gap:6px;margin:0 0 10px;min-width:0}.wxh[hidden]{display:none}
+.wxh .whl{flex:none;font-size:11px;line-height:1.3;color:var(--mut);align-self:center;text-align:center}
+.wxh .whs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px;min-width:0}
+.wxh .wh{flex:none;width:48px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;background:#fff;border:1px solid #e3ebf3;font-size:11px;color:#495057}
+.wxh .wh b{font-size:11px;color:#343a40}.wxh .wh .wi .ic,.wxh .wh .wi svg{width:18px;height:18px}.wxh .wh .wt{font-weight:700;font-size:12px;color:#212529}
+.wxh .wh .wp{color:#1c7ed6;min-height:13px}.wxh .wh .wr{color:#1971c2;font-weight:600;min-height:13px}
+.wxh .wh.wet{background:#e7f1ff;border-color:#a5c8f5}.wxh .wh.snow{background:#eef6ff}
 .minibd{padding:14px 18px;overflow-y:auto}.minibd .costrow{margin-bottom:6px}
 .minibd .costrow input,.minibd .costrow select{font-size:14px;padding:6px;border:1px solid #cfd5de;min-width:0;width:100%;background:#fff}
 .minibd .phadd{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;cursor:pointer}
@@ -3847,6 +3854,31 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       WX[key] = w; var e2 = $('wx'); if (e2 && S.sel === String(i.item_id)) e2.innerHTML = wxHtml(w);
     }).catch(function () { var e2 = $('wx'); if (e2) e2.innerHTML = ''; });
   }
+  /* 시간별 날씨: 오늘이면 지금 시각부터 24시까지, 내일이면 0~23시 전부 (1시간 단위, 비·눈 오는 시간은 파랗게) */
+  var WXH = {};
+  function loadHourly(p, date, still) {
+    var el = $('wxh'); if (!el) return;
+    var tom = addDays(S.today, 1);
+    if (!p || (date !== S.today && date !== tom)) { el.hidden = true; return; }
+    var key = p.lat.toFixed(2) + ':' + p.lng.toFixed(2) + ':' + date;
+    var put = function (r) { var e = $('wxh'); if (!e || !still()) return; var h = hourlyHtml(r, date); e.innerHTML = h; e.hidden = !h; };
+    if (WXH[key]) return put(WXH[key]);
+    el.hidden = true;
+    call('getHourly', p.lat, p.lng, date).then(function (r) { WXH[key] = r; put(r); }).catch(function () {});
+  }
+  function hourlyHtml(r, date) {
+    if (!r || !r.list) return '';
+    var now = new Date(), hh = ('0' + now.getHours()).slice(-2);
+    var list = date === S.today ? r.list.filter(function (x) { return x.h >= hh; }) : r.list;
+    if (!list.length) return '';
+    return '<span class="whl">' + (date === S.today ? '오늘' : '내일') + '<br>시간별</span><div class="whs">' + list.map(function (x) {
+      var k = wxKind(x.code), snow = (x.sn || 0) > 0 || k[0] === 'snow', wet = snow || (x.pr || 0) >= 0.1 || (x.pop || 0) >= 50;
+      return '<div class="wh' + (wet ? ' wet' : '') + (snow ? ' snow' : '') + '" title="' + esc(k[1]) + '"><b>' + Number(x.h) + '시</b>' +
+        '<span class="wi" style="color:' + k[2] + '">' + ico(k[0]) + '</span><span class="wt">' + x.t + '°</span>' +
+        '<span class="wp">' + (x.pop != null ? x.pop + '%' : '') + '</span>' +
+        '<span class="wr">' + (snow && x.sn ? x.sn + 'cm' : (x.pr || 0) >= 0.1 ? (Math.round(x.pr * 10) / 10) + 'mm' : '') + '</span></div>';
+    }).join('') + '</div>';
+  }
 
   /* ---------- 날짜 요약 + 추천 장소 (일정을 고르지 않았을 때 오른쪽) ---------- */
   var REC = {};   // 날짜 → 위키 추천 목록
@@ -3922,7 +3954,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var byC = {}, ord = [];
     items.forEach(function (i) { costsOf(i).forEach(function (c) { if (c.amount === '') return; var u = c.currency || 'KRW'; if (!(u in byC)) { byC[u] = 0; ord.push(u); } byC[u] += num(c.amount); }); });
     var dps = dayPoints(date);
-    var h = '<button class="btn sub back sumback" id="back">← 일정으로</button><div class="dhd"><h2>' + esc(dlabel(date)) + '</h2><button class="btn sub droute" data-act="route">' + ico('move') + '동선 보기</button><span class="wx" id="wx"></span></div>' +
+    var h = '<button class="btn sub back sumback" id="back">← 일정으로</button><div class="dhd"><h2>' + esc(dlabel(date)) + '</h2><button class="btn sub droute" data-act="route">' + ico('move') + '동선 보기</button><span class="wx" id="wx"></span></div><div class="wxh" id="wxh" hidden></div>' +
       '<div class="dsum"><span><b>' + mains.length + '</b>곳 · 하부 ' + (items.length - mains.length) + '</span><span>완료 <b>' + done + '</b>/' + items.length + '</span>' +
       (km ? '<span>이동 <b>' + kmText(km) + '</b> (직선)</span>' : '') +
       (ord.length ? '<span>비용 <b>' + ord.map(function (u) { return esc(money(byC[u], u)); }).join(' + ') + '</b></span>' : '') + '</div>' +
@@ -3941,6 +3973,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var put = function (w) { var e = $('wx'); if (e && !S.sel) e.innerHTML = wxHtml(w); };
       put(WX[key]);
       if (!WX[key]) call('getWeather', last.lat, last.lng, date).then(function (w) { WX[key] = w; put(w); }).catch(function () {});
+      loadHourly(last, date, function () { return !S.sel && S.day === date; });
     }
     if (!dps.length) return;
     var draw = function () {
@@ -4194,7 +4227,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var stc = i.status === '완료' ? 'done' : i.status === '취소' ? 'cancel' : '';
     h += '<div class="dhd"><h2>' + esc(i.title || (p && p.name) || '') + starBtn(i, true) +
       (stc ? '<span class="stnow ' + stc + '">' + esc(i.status) + (i.status === '완료' && i.actual_time ? ' · ' + esc(i.actual_time) : '') + '</span>' : '') +
-      '</h2><span class="wx" id="wx"></span></div>' + gd(ptOf(i), true);
+      '</h2><span class="wx" id="wx"></span></div><div class="wxh" id="wxh" hidden></div>' + gd(ptOf(i), true);
     if (p) {
       var ue = encodeURIComponent(query(p));
       var msrc = 'https://maps.google.com/maps?q=' + ue + '&z=16&output=embed';
@@ -4225,6 +4258,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     loadPhotos(i.item_id);
     loadNear(i);
     loadWeather(i);
+    (function () { var p = ptOf(i); if (!p) { var rp = routePts(dayOf(i)); p = rp.pts.length ? rp.pts[0].p : null; } loadHourly(p, i.date, function () { return S.sel === String(i.item_id); }); })();
     gpsTick(true);
     $('back').onclick = function () { S.sel = null; renderList(); renderDetail(); hpop('sel'); };
   }
