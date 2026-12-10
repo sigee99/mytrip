@@ -1940,7 +1940,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     document.addEventListener('touchend', function () {
       if (y0 == null) return; y0 = null;
       if (pull < GO) { hide(); pull = 0; return; }
-      pull = 0; busy = true;
+      pull = 0; busy = true; WXF = Date.now();   // 날씨도 새로 받기
       var e = ind(); e.firstChild.style.transform = ''; e.className = 'anim spin'; e.style.opacity = 1; e.style.transform = 'translateY(14px)';
       var job = (S.view === 'trip' && S.trip) ? reloadPlan(S.sel) :
         call('getAll').then(function (b) { S.today = b.today; S.offline = false; offBar(''); startWith(b); snapSave(); if (S.view === 'bucket') renderBucket(); }).catch(fail);
@@ -2623,8 +2623,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         var k = wxKind(w.code);
         e.innerHTML = '<span style="color:' + k[2] + '" title="' + k[1] + '">' + ico(k[0]) + '</span><i class="lo">' + w.tmin + '°</i>/<i class="hi">' + w.tmax + '°</i>';
       };
-      if (WX[key]) return put(WX[key]);
-      call('getWeather', p.lat, p.lng, d).then(function (w) { WX[key] = w; put(w); }).catch(function () {});
+      if (WX[key]) put(WX[key]);   // 저장본 먼저
+      if (WX[key] && !wxStale('d' + key)) return;
+      call('getWeather', p.lat, p.lng, d).then(function (w) { WX[key] = w; wxKeep('d' + key); put(w); }).catch(function () {});
     });
   }
   // 「동선 보기」 버튼을 선택한 날짜 버튼 바로 아래 가운데로
@@ -3995,7 +3996,31 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }, true);
 
   /* ---------- 날씨 (그 일정의 위치·날짜) ---------- */
-  var WX = {};
+  var WX = {}, WXH = {};
+  /* 날씨 저장: 받은 날씨를 폰에 받은 시각과 함께 저장 → 앱을 켜면 저장본을 바로 보여 주고, 1시간 지났거나 끌어내려 새로고침하면 뒤에서 새로 받아 바꿈
+   * 키 앞 글자: d = 하루 날씨, h = 시간별. 어제보다 지난 날짜·'예보 없음' 결과는 저장하지 않음 */
+  var WXT = {}, WXF = 0, WXK = 'myTrip.wx';
+  function wxStale(k) { var t = WXT[k]; return !t || Date.now() - t > 3600000 || t < WXF; }
+  function wxKeep(k) { WXT[k] = Date.now(); wxSave(); }
+  function wxSave() {
+    clearTimeout(wxSave.h);
+    wxSave.h = setTimeout(function () {
+      try {
+        var lim = ymd(new Date(Date.now() - 86400000)), o = { wx: {}, wxh: {} };
+        var pick = function (src, pre, dst) { Object.keys(src).forEach(function (k) { var v = src[k], t = WXT[pre + k]; if (t && v && !v.none && k.slice(-10) >= lim) dst[k] = [t, v]; }); };
+        pick(WX, 'd', o.wx); pick(WXH, 'h', o.wxh);
+        localStorage.setItem(WXK, JSON.stringify(o));
+      } catch (e) {}
+    }, 500);
+  }
+  (function () {
+    try {
+      var o = JSON.parse(localStorage.getItem(WXK) || 'null'); if (!o) return;
+      var lim = ymd(new Date(Date.now() - 86400000));
+      var put = function (src, pre, dst) { Object.keys(src || {}).forEach(function (k) { if (k.slice(-10) >= lim) { dst[k] = src[k][1]; WXT[pre + k] = src[k][0]; } }); };
+      put(o.wx, 'd', WX); put(o.wxh, 'h', WXH);
+    } catch (e) {}
+  })();
   function wxKind(c) {
     c = Number(c);
     if (c === 0) return ['sun', '맑음', '#f59f00'];
@@ -4021,22 +4046,22 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (!p) { el.innerHTML = ''; return; }
     var key = p.lat.toFixed(2) + ':' + p.lng.toFixed(2) + ':' + i.date;
     el.innerHTML = wxHtml(WX[key]);
-    if (WX[key]) return;
+    if (WX[key] && !wxStale('d' + key)) return;
+    var had = !!WX[key];
     call('getWeather', p.lat, p.lng, i.date).then(function (w) {
-      WX[key] = w; var e2 = $('wx'); if (e2 && S.sel === String(i.item_id)) e2.innerHTML = wxHtml(w);
-    }).catch(function () { var e2 = $('wx'); if (e2) e2.innerHTML = ''; });
+      WX[key] = w; wxKeep('d' + key); var e2 = $('wx'); if (e2 && S.sel === String(i.item_id)) e2.innerHTML = wxHtml(w);
+    }).catch(function () { var e2 = $('wx'); if (e2 && !had) e2.innerHTML = ''; });
   }
   /* 시간별 날씨: 오늘이면 지금 시각부터 24시까지, 내일이면 0~23시 전부 (1시간 단위, 비·눈 오는 시간은 파랗게) */
-  var WXH = {};
   function loadHourly(p, date, still) {
     var el = $('wxh'); if (!el) return;
     var tom = addDays(S.today, 1);
     if (!p || (date !== S.today && date !== tom)) { el.hidden = true; return; }
     var key = p.lat.toFixed(2) + ':' + p.lng.toFixed(2) + ':' + date;
     var put = function (r) { var e = $('wxh'); if (!e || !still()) return; var h = hourlyHtml(r, date); e.innerHTML = h; e.hidden = !h; };
-    if (WXH[key]) return put(WXH[key]);
-    el.hidden = true;
-    call('getHourly', p.lat, p.lng, date).then(function (r) { WXH[key] = r; put(r); }).catch(function () {});
+    if (WXH[key]) put(WXH[key]); else el.hidden = true;
+    if (WXH[key] && !wxStale('h' + key)) return;
+    call('getHourly', p.lat, p.lng, date).then(function (r) { WXH[key] = r; wxKeep('h' + key); put(r); }).catch(function () {});
   }
   function hourlyHtml(r, date) {
     if (!r || !r.list) return '';
@@ -4148,7 +4173,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var last = dps[dps.length - 1], key = last.lat.toFixed(2) + ':' + last.lng.toFixed(2) + ':' + date;
       var put = function (w) { var e = $('wx'); if (e && !S.sel) e.innerHTML = wxHtml(w); };
       put(WX[key]);
-      if (!WX[key]) call('getWeather', last.lat, last.lng, date).then(function (w) { WX[key] = w; put(w); }).catch(function () {});
+      if (!WX[key] || wxStale('d' + key)) call('getWeather', last.lat, last.lng, date).then(function (w) { WX[key] = w; wxKeep('d' + key); put(w); }).catch(function () {});
       loadHourly(last, date, function () { return !S.sel && S.day === date; });
     }
     if (!dps.length) return;
