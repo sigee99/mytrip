@@ -104,6 +104,7 @@
     },
     host: { close: function () {}, setHeight: function () {}, setWidth: function () {}, editor: { focus: function () {} } }
   };
+  window.__APPPAN = true;   // 앱판 표시 (앱 안 카메라 등은 앱판에서만)
   window.myTripConnReset = function () { localStorage.removeItem(CK); location.reload(); };
   if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 })();
@@ -252,7 +253,8 @@ span.navlink{cursor:default;display:flex;align-items:center}
 .stayrow .money{flex-wrap:wrap}.stayrow .money .st-amt{min-width:90px}
 .stayrow .money .st-mt{flex:1.4;min-width:130px}
 .costs{display:flex;flex-direction:column;gap:6px}
-.costrow{display:grid;grid-template-columns:minmax(0,1fr) 80px minmax(0,1.3fr) 32px;grid-template-areas:"k t t t" "a c m x";gap:6px;align-items:center;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed #dfe5ee}
+.costrow{display:grid;grid-template-columns:minmax(0,1fr) 80px minmax(0,1.3fr) 32px;grid-template-areas:"k t t t" "a c m x" "p p p p";gap:6px;align-items:center;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed #dfe5ee}
+.costrow .cs-p{grid-area:p;display:flex;align-items:center;gap:6px;font-size:13px;color:#495057;cursor:pointer}.dlgbox .costrow .cs-p input{width:16px;height:16px;margin:0;flex:none}.costrow .cs-p small{color:#868e96}
 .costrow .cs-k{grid-area:k}.costrow .cs-t{grid-area:t}.costrow .cs-a{grid-area:a}.costrow .cs-c{grid-area:c}.costrow .cs-m{grid-area:m}.costrow .x{grid-area:x}
 .dlgbox .costrow input,.dlgbox .costrow select{font-size:14px;padding:6px 6px;border:1px solid #cfd5de;border-radius:8px;min-width:0;width:100%;background:#fff}
 .costrow .cs-a{text-align:right}
@@ -330,7 +332,7 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 .c-amt{justify-content:flex-end;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .c-amt .u{font-size:11px;margin-left:3px;color:var(--mut)}
 .c-amt.est{color:#9aa3b2}
-.c-amt.paid{color:var(--ink);font-weight:600}
+.c-amt.paid{color:var(--ink);font-weight:600}.c-amt.part::after{content:'일부';font-size:9px;font-weight:600;color:#e8590c;margin-left:3px;vertical-align:1px}
 .list .it.child,.list .it.child.on{padding-left:16px;font-size:inherit;padding-top:3px;padding-bottom:3px}
 /* 하부일정: 줄 높이 낮게 */
 .list .it.child .ck{height:20px;width:20px;margin-top:0}
@@ -1433,6 +1435,15 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .minibox{background:#fff;width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column}
 .minihd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
 .minihd b{font-size:16px}.minix{border:0;background:none;font-size:18px;cursor:pointer;color:#666}
+.cfpaid{display:flex!important;align-items:center;gap:6px;font-size:13px;color:#495057;margin:2px 0 6px;cursor:pointer}.cfpaid input{width:16px;height:16px;margin:0}.cfpaid small{color:#868e96}
+#camv{position:fixed;inset:0;z-index:4000;background:#000;display:flex;align-items:center;justify-content:center}#camv[hidden]{display:none}
+#camv video,#camv img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+#camv .camtop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:flex-end;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
+#camv .camx{width:44px;height:44px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:20px;border-radius:50%!important}
+#camv .cambar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:12px;padding:20px 16px max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.6))}
+#camv .cambar[hidden]{display:none}
+#camv .camsnap{width:72px;height:72px;border:5px solid #fff;background:rgba(255,255,255,.35);border-radius:50%!important;cursor:pointer}
+#camv .cambar .btn{min-width:120px;justify-content:center}
 .minibd{padding:14px 18px;overflow-y:auto}.minibd .costrow{margin-bottom:6px}
 .minibd .costrow input,.minibd .costrow select{font-size:14px;padding:6px;border:1px solid #cfd5de;min-width:0;width:100%;background:#fff}
 .minibd .phadd{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;cursor:pointer}
@@ -1679,6 +1690,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     // 앱을 처음 열 때: 여행 중이면 그 여행 일정, 아니면 메인. 주소 끝 ?p=home / ?p=trip 으로 고정 가능
     if (FIRST) {
       FIRST = false;
+      var rs = START_P ? null : resLoad();
+      if (rs && rs.view === 'trip' && rs.trip && S.trips.some(function (t) { return String(t.trip_id) === String(rs.trip); })) {
+        S.resume = rs; S.view = 'home'; openTrip(rs.trip); return;   // 메인에서 들어간 것처럼 (뒤로가기 = 메인)
+      }
+      if (rs && rs.view === 'home') { S.view = 'home'; openHome(); return; }
       var going = S.trips.filter(function (t) { return hasDates(t) && tStat(t) !== '완료' && tStat(t) !== '취소' && t.start_date <= S.today && S.today <= t.end_date; })[0];
       if (going && START_P !== 'home') pick = going;
       S.trip = String(pick.trip_id);
@@ -1690,6 +1706,20 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     } else if (S.view === 'trip') openTrip(pick.trip_id);
   }
   var FIRST = true, START_P = '';
+  /* 마지막 화면: 폰이 메모리 부족으로 앱을 껐다 다시 열면(카메라·구글맵 다녀올 때 등) 보던 여행·날짜·일정으로 돌아감 (30분 안) */
+  var RES_KEY = 'myTrip.resume', resLast = '';
+  function resSave() {
+    try {
+      var o = { view: S.view, trip: S.trip, day: S.day, sel: S.sel && S.sel !== '__route' ? S.sel : '', tab: S.tab };
+      var js = JSON.stringify(o); if (js === resLast) return; resLast = js;
+      o.t = Date.now(); localStorage.setItem(RES_KEY, JSON.stringify(o));
+    } catch (e) {}
+  }
+  function resLoad() {
+    try { var o = JSON.parse(localStorage.getItem(RES_KEY) || 'null'); return o && Date.now() - o.t < 30 * 60000 ? o : null; } catch (e) { return null; }
+  }
+  setInterval(function () { if (!FIRST) resSave(); }, 3000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden && !FIRST) { resLast = ''; resSave(); } });
   function boot() {
     // 주소의 ?p= 값을 먼저 읽고 시작 (못 읽으면 1초 뒤 그냥 시작)
     var done = false, go = function () { if (!done) { done = true; boot2(); } };
@@ -1701,8 +1731,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var snap = snapLoad();
     if (snap && snap.trips && snap.plans) {
       S.snap = true; S.today = ymd(new Date());
-      try { startWith(snap); } catch (e) {}
-      offBar('저장본(' + hm(snap.t) + ')을 보여 주는 중 · 최신 내용 받는 중…');
+      try { startWith(snap); } catch (e) {}   // 저장본을 먼저 그리고 최신 내용은 뒤에서 조용히 받음 (안내 없음, 연결이 안 될 때만 안내)
     }
     call('getAll').then(function (b) {
       S.snap = false; S.offline = false; S.today = b.today; offBar('');
@@ -1770,6 +1799,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     else if (l.k === 'view') { showView(l.d.prev || 'trip', true); }
     else if (l.k === 'lb') { lbClose(true); }
     else if (l.k === 'nm') { nmClose(true); }
+    else if (l.k === 'cam') { camClose(true); }
   }
   (function () {
     var h = hist(); if (!h) return;
@@ -1810,6 +1840,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       S.day = todayTab(d, dates);
       if (S.sel) hpop('sel');
       S.sel = null; S.scrollNext = true;
+      var rs = S.resume; S.resume = null;
+      if (rs && String(rs.trip) === S.trip) {   // 다시 열렸을 때: 보던 날짜·탭·일정으로
+        if (rs.day && dates.indexOf(rs.day) >= 0) S.day = rs.day;
+        if (rs.tab) S.tab = rs.tab;
+        if (rs.sel && d.items.some(function (x) { return String(x.item_id) === String(rs.sel); })) { hpush('sel'); S.sel = String(rs.sel); S.scrollNext = false; }
+      }
       renderHead(); renderDays(dates); renderList(); renderDetail(); renderTab();
       var missing = Object.keys(d.places).filter(function (k) { return d.places[k].lat === ''; });
       S.geoTried = S.geoTried || {};
@@ -1996,7 +2032,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var sum = function (arr) { return arr.reduce(function (x, c) { return x + (c.v || 0); }, 0); };
       var planC = [], doneC = [], extra = extraCosts();
       d.items.filter(function (i) { return i.status !== '취소'; }).forEach(function (i) {
-        var c = itemCosts(i); planC = planC.concat(c); if (i.status === '완료') doneC = doneC.concat(c);
+        planC = planC.concat(itemCosts(i)); doneC = doneC.concat(itemCosts(i, true));
       });
       planC = planC.concat(extra, prepCosts(true)); doneC = doneC.concat(extra, prepCosts(false));
       var cat = function (arr) { var o = {}; arr.forEach(function (c) { o[c.cat] = (o[c.cat] || 0) + (c.v || 0); }); return o; };
@@ -2464,8 +2500,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var cs = costsOf(i), by = {}, order = [];
     cs.forEach(function (c) { if (c.amount === '' || c.amount == null) return; var u = c.currency || 'KRW'; if (!(u in by)) { by[u] = 0; order.push(u); } by[u] += num(c.amount); });
     if (!order.length) return '<span class="c c-amt" data-act="cost-pop" data-id="' + esc(i.item_id) + '"></span>';
-    var tip = cs.map(function (c) { return (c.title || '비용') + ' ' + money(c.amount, c.currency || 'KRW') + (c.method_id ? ' · ' + methodNameSafe(c.method_id) : ''); }).join('\n');
-    return '<span class="c c-amt' + (i.status === '완료' ? ' paid' : ' est') + '" data-act="cost-pop" data-id="' + esc(i.item_id) + '" title="' + esc(tip) + '">' +
+    var tip = cs.map(function (c) { return (c.title || '비용') + ' ' + money(c.amount, c.currency || 'KRW') + (c.method_id ? ' · ' + methodNameSafe(c.method_id) : '') + (c.paid === 'Y' && i.status !== '완료' ? ' · 결제 완료' : ''); }).join('\n');
+    var ac = cs.filter(function (c) { return c.amount !== '' && c.amount != null; }), np = ac.filter(function (c) { return costPaid(i, c); }).length;
+    return '<span class="c c-amt' + (np && np === ac.length ? ' paid' : np ? ' paid part' : ' est') + '" data-act="cost-pop" data-id="' + esc(i.item_id) + '" title="' + esc(tip) + '">' +
       order.map(function (u) { return esc(num(by[u]).toLocaleString('ko-KR')) + '<span class="u">' + esc(u) + '</span>'; }).join(' + ') +
       '</span>';   // 여러 건이면 마우스를 올렸을 때 내역이 보임 (건수 표시는 줄 맞춤 때문에 뺌)
   }
@@ -2566,7 +2603,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var p = resolvePlace(i), pt = ptOf(i);
     return '<div class="nextcard" data-nextsel="' + esc(i.item_id) + '"><div class="nl"><i></i>다음 일정</div>' +
       '<div class="nt"><b>' + esc(i.time || '') + '</b>' + esc(i.title || (p && p.name) || '') + '</div>' + gd(pt, true) +
-      '<div class="nb">' + (p ? '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(query(p)) + '">' + ico('move') + '길찾기</a>' : '') +
+      '<div class="nb">' + (p ? '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dirQ(p)) + '">' + ico('move') + '길찾기</a>' : '') +
       '<button class="btn sub" data-nm="' + esc(i.item_id) + '">📍 내 주변</button>' +
       '<button class="btn sub" data-act="done" data-id="' + esc(i.item_id) + '">✓ 완료</button></div></div>';
   }
@@ -2708,6 +2745,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }).catch(function (e) { toast('실패: ' + (e.message || e)); reloadPlan(); });
   }
 
+  /* 길찾기용 장소 글: 좌표를 넘기면 구글맵이 「8Q7C…+M3X」 같은 위치 코드로 보여서, 이름(+주소)로 넘김 */
+  function dirQ(p) {
+    if (!p) return '';
+    if (p.name_local) return p.name_local;
+    var nm = String(p.name || p.title || '').trim(), ad = String(p.address || '').trim();
+    if (nm && ad) return ad.indexOf(nm) >= 0 ? ad : nm + ' ' + ad;
+    if (nm && p.region) return nm + ' ' + p.region;
+    if (nm) return nm;
+    return ad || query(p);
+  }
   function query(p) {
     if (p.name_local) return p.name_local;
     if (p.lat !== '' && p.lat != null && p.lat !== 'X' && p.lng !== '' && p.lng != null) return p.lat + ',' + p.lng;
@@ -3100,7 +3147,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function nmOn() {   // 날짜가 정해진 여행이면 언제나 (여행 전에도 미리 볼 수 있게)
     var t = S.data && S.data.trip; return !!(t && t.start_date);
   }
-  function nmDay() { return S.data.items.some(function (i) { return dayOf(i) === S.today; }) ? S.today : S.day; }
+  function nmDay() {   // 일정에서 열었으면 그 일정의 날, 아니면 오늘(여행 중) 또는 보고 있는 날
+    var b = NM.base && itemById(NM.base); if (b) return dayOf(b);
+    return S.data.items.some(function (i) { return dayOf(i) === S.today; }) ? S.today : S.day;
+  }
   function nmNext() {   // 그날 아직 안 한 첫 주일정 (계획 순서 — 3번을 먼저 다녀와도 2번은 남음)
     var day = nmDay();
     return S.data.items.filter(function (i) { return dayOf(i) === day && !i.parent_id && i.status !== '완료' && i.status !== '취소' && ptOf(i); })[0] || null;
@@ -3125,7 +3175,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     hpush('nm');
     if (GPS.st === 'off' && !IS_PC) { gpsSet(true); var cb = $('gpsOn'); if (cb) cb.checked = true; }
     var bp = base && ptOf(base);
-    NM.sel = bp && base.status !== '완료' && base.status !== '취소' ? { k: 'i', id: String(base.item_id) } : null;   // 끝난 일정에서 열면 다음 일정을 선택
+    NM.base = bp ? String(base.item_id) : '';   // 지도를 연 일정: 완료했어도 핀으로 표시
+    NM.sel = bp ? { k: 'i', id: String(base.item_id) } : null;
     loadLeaflet().then(function () {
       if (!NM.open) return;
       if (NM.map) { NM.map.remove(); NM.map = null; }
@@ -3156,7 +3207,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (!NM.map) return;
     var me = GPS.pos, next = nmNext(), day = nmDay(), pts = routePts(day).pts;
     pts = pts.map(function (x, n) { x.no = n + 1; return x; })
-      .filter(function (x) { return x.items.some(function (i) { return i.status !== '완료' && i.status !== '취소'; }); });   // 안 한 일정만
+      .filter(function (x) { return x.items.some(function (i) { return (i.status !== '완료' && i.status !== '취소') || String(i.item_id) === NM.base; }); });   // 안 한 일정 + 지도를 연 일정
     // 내 위치가 일정 지역에서 멀면(30km 넘게) 기준점·화면은 일정 쪽으로 (여행 전 미리보기)
     var near = me && (!pts.length || pts.some(function (x) { return kmBetween(me, x.p) <= 30; }));
     var ref = near ? me : null;
@@ -3174,13 +3225,13 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     NM.lay = L.layerGroup().addTo(NM.map);
     var bounds = [];
     pts.forEach(function (x, n) {
-      var it = x.items[0], done = false;
+      var it = x.items[0], done = x.items.every(function (i) { return i.status === '완료'; });   // 연 일정이 완료면 회색
       var isNext = next && x.items.some(function (i) { return String(i.item_id) === String(next.item_id); });
       var isSel = NM.sel && NM.sel.k === 'i' && x.items.some(function (i) { return String(i.item_id) === NM.sel.id; });
       var mk = L.marker([x.p.lat, x.p.lng], { zIndexOffset: isSel ? 1000 : isNext ? 900 : 0, icon: L.divIcon({ className: 'nmk',
         html: '<div class="nmn' + (done ? ' done' : '') + (isNext ? ' next' : '') + (isSel ? ' sel' : '') + '">' + x.no + '</div>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(NM.lay);
       mk.on('click', function () { nmSelect({ k: 'i', id: String(it.item_id) }); });
-      if (isSel || isNext || !ref) bounds.push([x.p.lat, x.p.lng]);   // 멀리 있으면 남은 일정 전체가 보이게
+      if (!ref || isSel || (isNext && kmBetween(me, x.p) <= 30)) bounds.push([x.p.lat, x.p.lng]);   // 멀리 있으면 남은 일정 전체 / 가까우면 내 주변 위주
     });
     var center = ref || (NM.sel && NM.sel.k === 'i' && ptOf(itemById(NM.sel.id))) || np || (pts[0] && pts[0].p);
     if (center) nmBuckets(center).forEach(function (b) {
@@ -3202,7 +3253,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     $('nm').querySelectorAll('[data-nmr]').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.nmr) === NM.r); });
   }
   function nmDist(pt) { if (!GPS.pos || !pt) return ''; var k = kmBetween(GPS.pos, pt); return k < 1 ? Math.round(k * 100) * 10 + 'm' : kmText(k); }
-  function gdir(pt) { return 'https://www.google.com/maps/dir/?api=1&destination=' + pt.lat + ',' + pt.lng; }   // 이동수단은 구글맵에서 고름
+  function gdir(pt, p) { return 'https://www.google.com/maps/dir/?api=1&destination=' + (p ? encodeURIComponent(dirQ(p)) : pt.lat + ',' + pt.lng); }   // 이동수단은 구글맵에서 고름 · 장소가 있으면 이름으로
   /* 앞 일정에서 길찾기: 같은 날 바로 앞(위치 있는) 일정 → 이 일정. 그날 첫 일정이면 그날 숙소, 없으면 출발지 */
   function prevPlaceOf(i) {
     var d = dayOf(i), list = S.data.items.filter(function (x) { return dayOf(x) === d; }), k = list.indexOf(i);
@@ -3218,14 +3269,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function prevDirUrl(i) {
     var to = resolvePlace(i), fr = prevPlaceOf(i); if (!to || !fr) return '';
-    return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(query(fr.p)) + '&destination=' + encodeURIComponent(query(to));
+    return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(dirQ(fr.p)) + '&destination=' + encodeURIComponent(dirQ(to));
   }
   function nmTop(me, next) {
     var e = $('nmNext'); if (!e) return;
     if (!next) { e.innerHTML = me ? '<span class="meta">오늘 남은 일정이 없습니다</span>' : '<span class="meta">' + (GPS.st === 'err' ? '내 위치를 못 찾았습니다' : '내 위치 찾는 중…') + '</span>'; return; }
     var pt = ptOf(next), no = routeNo(next);
     e.innerHTML = '<span class="nmnx">다음</span>' + (no ? '<span class="nmn sm next0">' + no + '</span>' : '') + '<b>' + esc(next.title || (resolvePlace(next) || {}).name || '') + '</b>' +
-      (me ? '<span class="nmd">' + nmDist(pt) + '</span>' : '') + '<a class="btn" target="_blank" rel="noopener" href="' + gdir(pt) + '">길찾기</a>';
+      (me ? '<span class="nmd">' + nmDist(pt) + '</span>' : '') + '<a class="btn" target="_blank" rel="noopener" href="' + gdir(pt, resolvePlace(next)) + '">길찾기</a>';
   }
   function nmSelect(sel) { NM.sel = sel; nmDraw('pins'); }   // 핀 모양만 다시 (지도 위치는 그대로)
   function nmCard() {
@@ -3237,14 +3288,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       e.innerHTML = '<div class="nmct"><span class="nmn sm' + (i.status === '완료' ? ' done' : '') + '">' + (no || '·') + '</span><b>' + esc(i.title || (p && p.name) || '') + '</b>' +
         (i.time ? '<span class="meta">' + esc(i.time) + '</span>' : '') + '<span class="nmd">' + nmDist(pt) + '</span></div>' +
         '<div class="nmcb"><a class="btn sub" target="_blank" rel="noopener" href="' + esc((p && p.gmap_url) || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p ? query(p) : pt.lat + ',' + pt.lng))) + '">구글맵에서 보기</a>' +
-        '<a class="btn" target="_blank" rel="noopener" href="' + esc(IS_PC ? (prevDirUrl(i) || gdir(pt)) : gdir(pt)) + '">' + (IS_PC ? '길찾기 (앞 일정에서)' : '길찾기') + '</a></div>';
+        '<a class="btn" target="_blank" rel="noopener" href="' + esc(IS_PC ? (prevDirUrl(i) || gdir(pt, p)) : gdir(pt, p)) + '">' + (IS_PC ? '길찾기 (앞 일정에서)' : '길찾기') + '</a></div>';
     } else {
       var b = ((ST.data && ST.data.bucket) || []).filter(function (x) { return String(x.bucket_id) === sel.id; })[0]; if (!b) { e.innerHTML = ''; return; }
       var bp = { lat: parseFloat(b.lat), lng: parseFloat(b.lng) };
       var gq = b.gmap_url || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((b.name_local || b.title) + (b.address ? ' ' + b.address : '')));
       e.innerHTML = '<div class="nmct"><span class="nmb sm" style="--bc:' + (NM_TOP[b.topic] || '#f59f00') + '">★</span><b>' + esc(b.title) + '</b><span class="meta">' + esc(b.topic || '버킷') + '</span><span class="nmd">' + nmDist(bp) + '</span></div>' +
         '<div class="nmcb"><a class="btn sub" target="_blank" rel="noopener" href="' + esc(gq) + '">구글맵에서 보기</a>' +
-        '<a class="btn" target="_blank" rel="noopener" href="' + gdir(bp) + '">길찾기</a><button type="button" class="btn sub" data-nm-add="' + esc(b.bucket_id) + '">+ 일정</button></div>';
+        '<a class="btn" target="_blank" rel="noopener" href="' + gdir(bp, { name_local: b.name_local, name: b.title, address: b.address, region: b.region }) + '">길찾기</a><button type="button" class="btn sub" data-nm-add="' + esc(b.bucket_id) + '">+ 일정</button></div>';
     }
   }
   function nmAddBucket(bid, btn) {   // 오늘 다음 일정 바로 앞에 주일정으로
@@ -3538,6 +3589,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         '<div class="crow" id="cfNewRow" hidden><input type="text" id="cfNew" placeholder="새 구분 이름"><button type="button" class="btn" id="cfNewOk">추가</button></div>' +
         '<label>내용</label><input type="text" id="cfT" placeholder="예: 천수각 입장권">' +
         '<label>금액 · 결제수단</label><div class="crow camr"><input type="text" id="cfA" class="amt" inputmode="decimal" placeholder="0"><select id="cfC" class="ccur"></select><select id="cfM"></select></div>' +
+        '<label class="cfpaid"><input type="checkbox" id="cfP"> 결제 완료 <small>미리 결제했으면 체크 → 일정 완료 전에도 정산에 포함</small></label>' +
         '<div class="crow cbtn"><button type="button" class="btn sub" id="cfCancel" hidden>새로 입력</button><button type="button" class="btn" id="cfSave">저장</button></div>' +
         '<div class="err" id="mcErr"></div></div>' +
       '<div class="clist2" id="cfList"></div>');
@@ -3551,13 +3603,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       $('cfC').innerHTML = opts(curs.indexOf(cu) < 0 ? curs.concat([cu]) : curs, cu);
       $('cfC').disabled = curs.length < 2 && curs[0] === cu;
       $('cfM').innerHTML = opts(mlist, c.method_id !== undefined ? c.method_id : (last.method_id || ''), '결제수단 선택') + cashOpt(tc);
+      $('cfP').checked = c.paid === 'Y';
       $('cfSave').textContent = edit >= 0 ? '수정 저장' : '저장';
       $('cfCancel').hidden = edit < 0; $('mcErr').textContent = ''; $('cfNewRow').hidden = true;
     };
     var draw = function () {
       $('cfList').innerHTML = list.length ? '<div class="meta">이 장소의 비용 ' + list.length + '건</div>' + list.map(function (c, k) {
         return '<div class="cl2' + (k === edit ? ' on' : '') + '"><span class="cc" style="--cc:' + (CAT_COL[c.category] || '#868e96') + '">' + esc(c.category || '—') + '</span>' +
-          '<span class="ct">' + esc(c.title || '') + '<small>' + esc(c.method_id ? methodNameSafe(c.method_id) : '') + '</small></span>' +
+          '<span class="ct">' + esc(c.title || '') + '<small>' + esc(c.method_id ? methodNameSafe(c.method_id) : '') + (c.paid === 'Y' ? ' · 결제 완료' : '') + '</small></span>' +
           '<b class="ca">' + esc(money(c.amount, c.currency || 'KRW')) + '</b>' +
           '<button type="button" class="dib" data-cedit="' + k + '" aria-label="수정">' + ico('edit') + '</button>' +
           '<button type="button" class="dib del" data-cdel="' + k + '" aria-label="삭제">' + ico('trash') + '</button></div>';
@@ -3566,7 +3619,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var save = function (msg) {
       var b = $('cfSave'); b.disabled = true;
       return call('savePlanItemLoad', { item_id: i.item_id, trip_id: S.trip }, list.map(function (c) {
-        return { cost_id: c.cost_id || '', title: c.title, amount: Number(c.amount), currency: c.currency, method_id: c.method_id || '', category: c.category || '' };
+        return { cost_id: c.cost_id || '', title: c.title, amount: Number(c.amount), currency: c.currency, method_id: c.method_id || '', category: c.category || '', paid: c.paid === 'Y' ? 'Y' : '' };
       })).then(function (r) {
         b.disabled = false; toast(msg); ST.stale = true;
         rcUploadPend(i.item_id, list[list.length - 1]);   // 붙여 둔 영수증은 저장할 때 올림
@@ -3580,7 +3633,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     $('cfSave').onclick = function () {
       var a = unAmt($('cfA').value), t = $('cfT').value.trim();
       if (a === '') { $('mcErr').textContent = '금액을 넣으세요.'; return; }
-      var c = { title: t || $('cfCat').value, amount: Number(a), currency: $('cfC').value, method_id: $('cfM').value, category: $('cfCat').value };
+      var c = { title: t || $('cfCat').value, amount: Number(a), currency: $('cfC').value, method_id: $('cfM').value, category: $('cfCat').value, paid: $('cfP').checked ? 'Y' : '' };
       if (edit >= 0) { c.cost_id = list[edit].cost_id; list[edit] = c; } else list.push(c);
       save(edit >= 0 ? '비용을 고쳤습니다' : '비용을 저장했습니다');
     };
@@ -3602,6 +3655,70 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         list.splice(Number(dl.dataset.cdel), 1); edit = -1; save('비용을 지웠습니다');
       }
     });
+  }
+  /* ---------- 앱 안 카메라 (앱판·폰) ----------
+   *  폰 카메라 앱으로 넘어가면 메모리가 부족할 때 폰이 myTrip 을 꺼 버려서 찍은 사진이 사라짐 →
+   *  「촬영」을 누르면 앱 안에서 카메라 화면을 띄워 찍고, 원래 파일 입력에 넣어 기존 처리(올리기·영수증 읽기)를 그대로 탐.
+   *  카메라를 못 쓰면(권한 거부 등) 예전처럼 카메라 앱으로 */
+  var CAM = { on: false, stream: null, input: null };
+  function camOk() { return !!(window.__APPPAN && isPhone() && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.DataTransfer); }
+  document.addEventListener('click', function (e) {
+    var lb = e.target.closest && e.target.closest('label'); if (!lb) return;
+    var inp = lb.querySelector('input[type=file][data-cam]'); if (!inp || inp.dataset.native === '1' || !camOk()) return;
+    e.preventDefault(); e.stopPropagation();
+    camOpen(inp);
+  }, true);
+  function camOpen(inp) {
+    CAM.input = inp;
+    var d = $('camv');
+    if (!d) {
+      d = document.createElement('div'); d.id = 'camv';
+      d.innerHTML = '<video id="camVid" playsinline muted autoplay></video><img id="camShot" alt="" hidden>' +
+        '<div class="camtop"><button type="button" class="camx" data-cam-x aria-label="닫기">✕</button></div>' +
+        '<div class="cambar" id="camBar1"><button type="button" class="camsnap" data-cam-snap aria-label="촬영"></button></div>' +
+        '<div class="cambar" id="camBar2" hidden><button type="button" class="btn sub" data-cam-re>다시 찍기</button><button type="button" class="btn" data-cam-use>사용</button></div>';
+      document.body.appendChild(d);
+      d.addEventListener('click', function (e) {
+        if (e.target.closest('[data-cam-x]')) camClose();
+        else if (e.target.closest('[data-cam-snap]')) camSnap();
+        else if (e.target.closest('[data-cam-re]')) camRetake();
+        else if (e.target.closest('[data-cam-use]')) camUse();
+      });
+    }
+    d.hidden = false; CAM.on = true; hpush('cam'); camRetake();
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
+      .then(function (st) {
+        if (!CAM.on) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        CAM.stream = st; var v = $('camVid'); v.srcObject = st; v.play().catch(function () {});
+      }).catch(function () {   // 카메라를 못 쓰면 예전 방식(카메라 앱)
+        camClose(); toast('앱 안 카메라를 쓸 수 없어 카메라 앱으로 엽니다');
+        inp.dataset.native = '1'; try { inp.click(); } catch (x) {} setTimeout(function () { delete inp.dataset.native; }, 1000);
+      });
+  }
+  function camRetake() { CAM.blob = null; $('camShot').hidden = true; $('camVid').hidden = false; $('camBar1').hidden = false; $('camBar2').hidden = true; }
+  function camSnap() {
+    var v = $('camVid'); if (!v.videoWidth) { toast('카메라 준비 중입니다'); return; }
+    var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    c.toBlob(function (b) {
+      if (!b) { toast('촬영 실패'); return; }
+      CAM.blob = b; var im = $('camShot'); im.src = URL.createObjectURL(b); im.hidden = false; v.hidden = true;
+      $('camBar1').hidden = true; $('camBar2').hidden = false;
+    }, 'image/jpeg', 0.92);
+  }
+  function camUse() {
+    var b = CAM.blob, inp = CAM.input; if (!b || !inp) return;
+    var f = new File([b], 'myTrip_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+    camClose();
+    try { var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); }
+    catch (x) { toast('사진을 넣지 못했습니다: ' + (x.message || x)); }
+  }
+  function camClose(fromHist) {
+    if (!CAM.on) return;
+    CAM.on = false;
+    if (CAM.stream) { CAM.stream.getTracks().forEach(function (t) { t.stop(); }); CAM.stream = null; }
+    var d = $('camv'); if (d) { d.hidden = true; var v = $('camVid'); if (v) v.srcObject = null; }
+    if (!fromHist) hpop('cam');
   }
   function photoPop(id) {
     var i = itemById(id); if (!i) return;
@@ -4086,7 +4203,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         : '<iframe class="map" loading="lazy" src="' + msrc + '"></iframe>') +
         '<div class="btns dbtns">' + (function () {   // 폰: 내 위치에서 + 앞 일정에서 / PC: 앞 일정에서 (PC의 내 위치는 의미 없음)
           var pu = prevDirUrl(i), fr = pu && prevPlaceOf(i);
-          return (IS_PC ? '' : '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + ue + '" title="내 위치에서 길찾기">길찾기</a>') +
+          return (IS_PC ? '' : '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dirQ(p)) + '" title="내 위치에서 길찾기">길찾기</a>') +
             (pu ? '<a class="btn' + (IS_PC ? '' : ' sub') + '" target="_blank" rel="noopener" href="' + esc(pu) + '" title="' + esc(fr.name + ' → ' + (i.title || p.name)) + '">' + (IS_PC ? '길찾기 (앞 일정에서)' : '앞 일정에서') + '</a>' : '');
         })() +
         '<a class="btn sub" target="_blank" rel="noopener" href="' + esc(p.gmap_url || ('https://www.google.com/maps/search/?api=1&query=' + ue)) + '">' + (IS_PC ? '구글맵에서 보기' : '구글맵') + '</a>' +
@@ -4152,8 +4269,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   /* ---------- 비용 계산 (일정 금액 기준) ----------
    *  일정 금액 + 여행 정보의 숙박지 금액 */
   var KIND2CAT = { '카페': '카페', '식사': '식비', '이동': '교통', '숙박': '숙박', '쇼핑': '쇼핑' };
-  function itemCosts(i) {
-    return costsOf(i).filter(function (c) { return c.amount !== '' && c.amount != null; }).map(function (c) {
+  /* 정산에 넣는 비용: 일정을 완료했거나, 그 비용 줄을 「결제 완료」로 체크(미리 결제)한 것 */
+  function costPaid(i, c) { return i.status !== '취소' && (i.status === '완료' || c.paid === 'Y'); }
+  function itemCosts(i, onlyPaid) {
+    return costsOf(i).filter(function (c) { return c.amount !== '' && c.amount != null && (!onlyPaid || costPaid(i, c)); }).map(function (c) {
       var k = costKrwOf(c);
       return { v: k.v || 0, sure: k.sure, cat: c.category || KIND2CAT[i.kind] || i.kind || '기타', m: c.method_id };   // 비용 구분이 있으면 그것
     });
@@ -4182,7 +4301,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     done.forEach(function (i) { if (dates.indexOf(dayOf(i)) < 0) dates.push(dayOf(i)); });
     dates.sort();
     var stayC = extraCosts();
-    var all = done.reduce(function (s, i) { return s + itemKrw(i); }, 0) + stayC.reduce(function (s, c) { return s + c.v; }, 0);
+    var pre = d.items.filter(function (i) { return i.status !== '완료' && i.status !== '취소' && costsOf(i).some(function (c) { return c.paid === 'Y' && c.amount !== ''; }); });   // 미리 결제한 비용 (일정은 아직)
+    var preK = function (i) { return itemCosts(i, true).reduce(function (s, c) { return s + c.v; }, 0); };
+    var preTot = pre.reduce(function (s, i) { return s + preK(i); }, 0);
+    var all = done.reduce(function (s, i) { return s + itemKrw(i); }, 0) + stayC.reduce(function (s, c) { return s + c.v; }, 0) + preTot;
     var h = '<div class="rhead"><span>실행한 일정 <b>' + done.length + '</b>개</span><span class="tot">' + esc(money(all, 'KRW')) + '</span></div>';
     if ((d.stays || []).length) {
       h += '<div class="rday"><h3>숙박<span class="meta">여행 정보에서 수정</span><span class="tot">' + esc(money(stayC.reduce(function (s, c) { return s + c.v; }, 0), 'KRW')) + '</span></h3>' +
@@ -4193,6 +4315,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
             '<span class="am">' + (t != null ? esc(money(t, y.currency || 'KRW')) + ((y.currency || 'KRW') !== 'KRW' && k ? '<small>' + esc(krwText(k)) + '</small>' : '') : '<small>금액 없음</small>') + '</span></div>';
         }).join('') + '</div>';
     }
+    if (pre.length) h += '<div class="rday"><h3>미리 결제한 비용<span class="meta">' + pre.length + '개 · 일정은 아직</span><span class="tot">' + esc(money(preTot, 'KRW')) + '</span></h3>' +
+      '<div class="list rlist">' + pre.map(function (i) { return rowHtml(i, false); }).join('') + '</div></div>';
     if (!done.length) h += '<div class="empty">아직 결과가 없습니다. 계획 탭에서 실행한 일정을 체크하면 여기에 모입니다.</div>';
     dates.forEach(function (dt) {
       var its = done.filter(function (i) { return dayOf(i) === dt; });
@@ -4238,7 +4362,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var k = keyOf(c); if (keys.indexOf(k) < 0) keys.push(k);
       G[d] = G[d] || {}; G[d][k] = (G[d][k] || 0) + c.v; tot[d] = (tot[d] || 0) + c.v;
     };
-    S.data.items.forEach(function (i) { if (i.status === '완료') itemCosts(i).forEach(function (c) { add(dayOf(i), c); }); });
+    S.data.items.forEach(function (i) { itemCosts(i, true).forEach(function (c) { add(dayOf(i), c); }); });
     (S.data.stays || []).forEach(function (y) { var k = stayKrwOf(y); if (k && k.v) add(y.check_in, { v: k.v, cat: '숙박', m: y.method_id }); });
     if (!days.length) return '';
     days.sort();
@@ -4269,9 +4393,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var rows = [];
     (S.data.stays || []).forEach(function (y) { var t = stayTotal(y); if (t && !y.method_id) rows.push({ tb: 'trip_stays', id: y.stay_id, obj: y, dt: y.check_in, nm: '숙박 · ' + y.name, a: t, cur: y.currency || 'KRW' }); });
     S.data.items.forEach(function (i) {
-      if (i.status !== '완료') return;   // 정산: 실행(완료)한 일정의 비용만
-      costsOf(i).forEach(function (c) {
-        if (c.amount === '' || c.amount == null || c.method_id) return;
+      costsOf(i).forEach(function (c) {   // 정산: 완료한 일정 또는 결제 완료로 체크한 비용만
+        if (c.amount === '' || c.amount == null || c.method_id || !costPaid(i, c)) return;
         rows.push({ tb: 'costs', id: c.cost_id, obj: c, dt: dayOf(i), tm: i.time, nm: (i.title || (resolvePlace(i) || {}).name || '') + (c.title && c.title !== i.title ? ' · ' + c.title : ''), cat: c.category, a: c.amount, cur: c.currency || 'KRW' });
       });
     });
@@ -4508,7 +4631,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var extra = extraCosts();
     var sum = function (arr) { return arr.reduce(function (s, c) { return s + c.v; }, 0); };
     var planC = [], doneC = [];
-    live.forEach(function (i) { var c = itemCosts(i); planC = planC.concat(c); if (i.status === '완료') doneC = doneC.concat(c); });
+    live.forEach(function (i) { planC = planC.concat(itemCosts(i)); doneC = doneC.concat(itemCosts(i, true)); });
     planC = planC.concat(extra, prepCosts(true)); doneC = doneC.concat(extra, prepCosts(false));
     var plan = sum(planC), total = sum(doneC), pend = doneC.filter(function (c) { return !c.sure; }).length;
     var byCat = {}, byMethod = {};
@@ -5387,7 +5510,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       '<select class="cs-c" aria-label="통화"' + (curs.length < 2 ? ' disabled' : '') + '>' + curs.map(function (u) { return '<option' + (u === cur ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select>' +
       '<select class="cs-m" aria-label="결제수단"><option value="">결제수단</option>' + (ST.data.methods || []).filter(function (m) { return (m.active !== 'N' && methodFits(m, tc)) || String(m.method_id) === String(c.method_id); }).map(function (m) {
         return '<option value="' + esc(m.method_id) + '"' + (String(m.method_id) === String(c.method_id) ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + cashOpt(tc) + '</select>' +
-      '<button type="button" class="x" data-cost-del aria-label="비용 줄 삭제">✕</button></div>';
+      '<button type="button" class="x" data-cost-del aria-label="비용 줄 삭제">✕</button>' +
+      '<label class="cs-p"><input type="checkbox" class="cs-pd"' + (c.paid === 'Y' ? ' checked' : '') + '>결제 완료 <small>미리 결제했으면 체크 → 일정 완료 전에도 정산에 포함</small></label></div>';
   }
   // 일정 종류 → 비용 구분 추천 (설정의 비용 구분에 있는 것만)
   function costCatGuess(kind) {
@@ -5767,7 +5891,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         if (a === '' && !t) return;
         if (!err && a === '') err = '비용 금액을 넣으세요: ' + t;
         var ck = r.querySelector('.cs-k');
-        costs.push({ cost_id: r.dataset.cid, title: t, amount: Number(a), currency: r.querySelector('.cs-c').value, method_id: r.querySelector('.cs-m').value, category: ck ? ck.value : undefined });
+        var pd = r.querySelector('.cs-pd');
+        costs.push({ cost_id: r.dataset.cid, title: t, amount: Number(a), currency: r.querySelector('.cs-c').value, method_id: r.querySelector('.cs-m').value, category: ck ? ck.value : undefined, paid: pd && pd.checked ? 'Y' : '' });
       });
     }
     if (tab === 'bucket' && !obj.bucket_id) obj.created_date = S.today;
