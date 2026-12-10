@@ -1451,6 +1451,13 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .wxh .wh b{font-size:11px;color:#343a40}.wxh .wh .wi .ic,.wxh .wh .wi svg{width:18px;height:18px}.wxh .wh .wt{font-weight:700;font-size:12px;color:#212529}
 .wxh .wh .wp{color:#1c7ed6;min-height:13px}.wxh .wh .wr{color:#1971c2;font-weight:600;min-height:13px}
 .wxh .wh.wet{background:#e7f1ff;border-color:#a5c8f5}.wxh .wh.snow{background:#eef6ff}
+.dcost{margin:4px 0 16px}.dcost h4{font-size:13px;color:var(--mut);margin:0 0 6px;font-weight:600}
+.dcr{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #e3ebf3;margin-bottom:4px;cursor:pointer}
+.dcr:hover{border-color:#a5c8f5}.dcr .cc{flex:none;font-size:11px;padding:1px 6px;border:1px solid var(--cc);color:var(--cc)}
+.dcr .ct{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dcr .ct small{margin-left:6px;color:#868e96;font-size:12px}
+.dcr .ca{flex:none;text-align:right;display:flex;flex-direction:column;line-height:1.2}.dcr .ca b{font-size:15px}.dcr .ca small{font-size:11px;color:#868e96}
+.dcr.est .ca b,.dcr.est .ct{color:#868e96}.dcr.est .ca b{font-weight:500}
+.dct{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;padding:6px 10px 0;font-size:13px;color:var(--mut)}.dct b{font-size:15px;color:var(--ink)}.dct small{font-size:12px}
 .minibd{padding:14px 18px;overflow-y:auto}.minibd .costrow{margin-bottom:6px}
 .minibd .costrow input,.minibd .costrow select{font-size:14px;padding:6px;border:1px solid #cfd5de;min-width:0;width:100%;background:#fff}
 .minibd .phadd{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;cursor:pointer}
@@ -2513,6 +2520,29 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       order.map(function (u) { return esc(num(by[u]).toLocaleString('ko-KR')) + '<span class="u">' + esc(u) + '</span>'; }).join(' + ') +
       '</span>';   // 여러 건이면 마우스를 올렸을 때 내역이 보임 (건수 표시는 줄 맞춤 때문에 뺌)
   }
+  /* 일정 상세의 비용 목록: 결제된 것(일정 완료 또는 결제 완료)은 진하게, 아직이면 흐리게 「예상」. 누르면 그 줄 수정 */
+  function costBox(i) {
+    var cs = costsOf(i).filter(function (c) { return c.amount !== '' && c.amount != null; });
+    if (!cs.length) return '';
+    var tot = 0, paidT = 0, anyU = false;
+    var rows = cs.map(function (c) {
+      var cur = c.currency || 'KRW', k = costKrwOf(c), pd = costPaid(i, c), v = k.v || 0;
+      tot += v; if (pd) paidT += v; else anyU = true;
+      var k2 = costsOf(i).indexOf(c);
+      return '<div class="dcr' + (pd ? ' pd' : ' est') + '" data-cost-row="' + k2 + '" data-id="' + esc(i.item_id) + '" role="button" tabindex="0">' +
+        (c.category ? '<span class="cc" style="--cc:' + (CAT_COL[c.category] || '#868e96') + '">' + esc(c.category) + '</span>' : '') +
+        '<span class="ct">' + esc(c.title || c.category || '비용') + '<small>' + esc([c.method_id ? methodNameSafe(c.method_id) : '', pd ? (i.status === '완료' ? '' : '결제 완료') : '예상'].filter(Boolean).join(' · ')) + '</small></span>' +
+        '<span class="ca"><b>' + esc(money(c.amount, cur)) + '</b>' + (cur !== 'KRW' && k.v != null ? '<small>≈ ' + esc(money(Math.round(k.v), 'KRW')) + '</small>' : '') + '</span></div>';
+    }).join('');
+    var foot = cs.length > 1
+      ? '<div class="dct"><span>합계</span><b>' + esc(money(Math.round(tot), 'KRW')) + '</b>' + (anyU && paidT ? '<small>결제 ' + esc(money(Math.round(paidT), 'KRW')) + '</small>' : '') + '</div>' : '';
+    return '<div class="dcost"><h4>비용</h4>' + rows + foot + '</div>';
+  }
+  document.addEventListener('click', function (e) {
+    var r = e.target.closest && e.target.closest('[data-cost-row]'); if (!r) return;
+    var id = r.dataset.id, k = Number(r.dataset.costRow);
+    ensureST().then(function () { costPop(id, k); });
+  });
   function methodNameSafe(id) { return ST.data ? methodName(id) : id; }
   /* 비용 한 줄 → 원화 (정산의 원화 청구액 > 원화 > 지갑 환율 > 전체 평균 환율(예상)) */
   function costKrwOf(c) {
@@ -3580,7 +3610,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     call('deletePhoto', aid).then(function () { FRC.list = FRC.list.filter(function (a) { return String(a.att_id) !== String(aid); }); frcDraw(); toast('영수증을 지웠습니다'); })
       .catch(function (x) { toast('삭제 실패: ' + (x.message || x)); });
   }, true);
-  function costPop(id) {
+  function costPop(id, editIdx) {
     var i = itemById(id); if (!i || snapGuard()) return;
     var list = costsOf(i).map(function (c) { var o = {}; for (var k in c) o[k] = c[k]; return o; });
     var edit = -1;   // 고치는 중인 줄 (-1 = 새 비용)
@@ -3623,13 +3653,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           '<button type="button" class="dib del" data-cdel="' + k + '" aria-label="삭제">' + ico('trash') + '</button></div>';
       }).join('') : '';
     };
-    var save = function (msg) {
+    var save = function (msg, keepOpen) {   // 저장되면 창 닫기 (삭제만 열어 둠)
       var b = $('cfSave'); b.disabled = true;
       return call('savePlanItemLoad', { item_id: i.item_id, trip_id: S.trip }, list.map(function (c) {
         return { cost_id: c.cost_id || '', title: c.title, amount: Number(c.amount), currency: c.currency, method_id: c.method_id || '', category: c.category || '', paid: c.paid === 'Y' ? 'Y' : '' };
       })).then(function (r) {
         b.disabled = false; toast(msg); ST.stale = true;
         rcUploadPend(i.item_id, list[list.length - 1]);   // 붙여 둔 영수증은 저장할 때 올림
+        if (!keepOpen) { miniClose(); applyPlan(r.plan, String(i.item_id)); return; }
         var keep = $('mini'); applyPlan(r.plan, String(i.item_id));
         if (keep && !$('mini')) document.body.appendChild(keep);   // 창은 열어 둔 채로
         list = costsOf(itemById(i.item_id) || i).map(function (c) { var o = {}; for (var k in c) o[k] = c[k]; return o; });
@@ -3637,6 +3668,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       }).catch(function (e) { b.disabled = false; $('mcErr').textContent = e.message || e; });
     };
     fill(); draw(); rcInit(i.item_id);
+    if (editIdx != null && list[editIdx]) { edit = editIdx; fill(list[edit]); draw(); }   // 상세의 비용 줄을 눌러 열었을 때
     $('cfSave').onclick = function () {
       var a = unAmt($('cfA').value), t = $('cfT').value.trim();
       if (a === '') { $('mcErr').textContent = '금액을 넣으세요.'; return; }
@@ -3659,7 +3691,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (ed) { edit = Number(ed.dataset.cedit); fill(list[edit]); draw(); $('cfA').focus(); return; }
       if (dl) {
         if (!dl.classList.contains('sure')) { dl.classList.add('sure'); toast('한 번 더 누르면 삭제합니다'); setTimeout(function () { if (dl.isConnected) dl.classList.remove('sure'); }, 3000); return; }
-        list.splice(Number(dl.dataset.cdel), 1); edit = -1; save('비용을 지웠습니다');
+        list.splice(Number(dl.dataset.cdel), 1); edit = -1; save('비용을 지웠습니다', true);
       }
     });
   }
@@ -4240,11 +4272,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
             (pu ? '<a class="btn' + (IS_PC ? '' : ' sub') + '" target="_blank" rel="noopener" href="' + esc(pu) + '" title="' + esc(fr.name + ' → ' + (i.title || p.name)) + '">' + (IS_PC ? '길찾기 (앞 일정에서)' : '앞 일정에서') + '</a>' : '');
         })() +
         '<a class="btn sub" target="_blank" rel="noopener" href="' + esc(p.gmap_url || ('https://www.google.com/maps/search/?api=1&query=' + ue)) + '">' + (IS_PC ? '구글맵에서 보기' : '구글맵') + '</a>' +
-        (nmOn() ? '<button type="button" class="btn sub" data-nm="' + esc(i.item_id) + '">📍 내 주변</button>' : '') + '</div>' +
+        (nmOn() ? '<button type="button" class="btn sub" data-nm="' + esc(i.item_id) + '">📍 내 주변</button>' : '') + '</div>' + costBox(i) +
         kv([['장소', p.name], ['현지어', p.name_local], ['분류', p.category], ['지역', p.region], ['주소', p.address],
             ['영업시간', p.hours], ['체크인', p.checkin_time], ['체크아웃', p.checkout_time], ['전화', p.phone], ['메모', p.memo]]);
     } else {
-      h += '<div class="muted">연결된 장소가 없습니다. plan_items 시트의 place_id를 입력하세요.</div>';
+      h += costBox(i) + '<div class="muted">연결된 장소가 없습니다. plan_items 시트의 place_id를 입력하세요.</div>';
     }
     if (nearOk(i)) h += '<div class="nrec"><div class="rech"><h3>주변 추천</h3><span class="meta" id="nrsrc"></span></div><div id="nrecs" class="recs"><div class="meta">주변 장소를 찾는 중…</div></div></div>';
     // 맨 아래 고정: 비용 · 사진 (누르면 작은 창에서 등록·확인)
