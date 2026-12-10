@@ -1809,9 +1809,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (!ACT) { PEND++; return; }
     try { h.push({ n: HL.length }, null, null); } catch (e) { HL.pop(); }
   }
-  ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+  // 폰 터치는 손을 뗄 때(touchend·click)에야 「사용자 동작」으로 인정됨 (스크롤만 한 건 인정 안 됨)
+  ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, function () {
-      if (ACT) return; ACT = true;
+      if (ACT) return;
+      if (navigator.userActivation && !navigator.userActivation.isActive) return;
+      ACT = true;
       var h = hist(); if (!h || !PEND) { PEND = 0; return; }
       for (var n = HL.length - PEND + 1; n <= HL.length; n++) { try { h.push({ n: n }, null, null); } catch (e) {} }
       PEND = 0;
