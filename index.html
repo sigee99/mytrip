@@ -3297,6 +3297,53 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   /* ---------- 일정 사진 ---------- */
   var PH = {};   // item_id → 사진 목록 (getPhotos 결과)
+  /* 사진 폰 저장(IndexedDB): 사진 목록(미리보기 포함)과 크게 보기의 큰 사진을 기기에 보관 → 다음부터 서버에 묻지 않고 바로 표시
+   * 목록: 사진 수가 같으면 그대로 씀(모르면 1시간마다 확인). 큰 사진: 파일이 바뀌지 않으니 그대로. 60일 지난 것·큰 사진 150장 넘는 것은 지움 */
+  var IDBP = null, PHL = {};
+  function idb() {
+    if (!IDBP) IDBP = new Promise(function (ok, bad) {
+      try { var r = indexedDB.open('myTrip', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { bad(r.error); }; }
+      catch (e) { bad(e); }
+    });
+    return IDBP;
+  }
+  function idbGet(k) { return idb().then(function (db) { return new Promise(function (ok) { try { var q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); }).catch(function () { return null; }); }
+  function idbPut(k, v) { idb().then(function (db) { try { db.transaction('kv', 'readwrite').objectStore('kv').put({ t: Date.now(), v: v }, k); } catch (e) {} }).catch(function () {}); }
+  function idbDel(k) { idb().then(function (db) { try { db.transaction('kv', 'readwrite').objectStore('kv').delete(k); } catch (e) {} }).catch(function () {}); }
+  function phSave(id) {   // 지금 목록(올리는 중 제외)을 기기에 저장
+    var l = (PH[id] || []).filter(function (x) { return x.att_id && !x.pending; });
+    if (l.length) idbPut('l:' + id, l); else idbDel('l:' + id);
+  }
+  // 사진 목록 받기: 기기 저장본이 있으면 먼저 그림(onCache) → 사진 수가 다르거나 오래됐으면 서버에서 새로 받아 바꿈
+  function phLoad(id, cnt, onCache) {
+    if (PH[id] && !PH[id].stale) return Promise.resolve(PH[id]);
+    if (PHL[id]) return PHL[id];
+    var net = function () { return call('getPhotos', id).then(function (l) { PH[id] = l || []; phSave(id); refreshPhotos(id); return PH[id]; }); };
+    var done = function (r) { delete PHL[id]; return r; };
+    PHL[id] = idbGet('l:' + id).then(function (c) {
+      if (c && c.v && !PH[id]) { PH[id] = c.v; refreshPhotos(id); if (onCache) onCache(); }
+      var fresh = c && c.v && (cnt != null ? c.v.length === cnt && Date.now() - c.t < 86400000 : Date.now() - c.t < 3600000);   // 사진 수가 같으면 하루, 모르면 1시간
+      return fresh ? PH[id] : net();
+    }).then(done, function (e) { delete PHL[id]; throw e; });
+    return PHL[id];
+  }
+  function phBig(fid) {   // 큰 사진: 기기 저장본 → 없으면 서버
+    if (PHW[fid]) return Promise.resolve(PHW[fid]);
+    return idbGet('w:' + fid).then(function (c) {
+      if (c && c.v) return c.v;
+      return call('getPhotoWeb', fid).then(function (u) { if (u) idbPut('w:' + fid, u); return u; });
+    }).then(function (u) { if (u) PHW[fid] = u; return u; });
+  }
+  setTimeout(function () {   // 오래된 것 정리 (앱 켠 뒤 한 번)
+    idb().then(function (db) {
+      var lim = Date.now() - 60 * 86400000, big = [], st = db.transaction('kv', 'readwrite').objectStore('kv');
+      st.openCursor().onsuccess = function (e) {
+        var cur = e.target.result;
+        if (cur) { var v = cur.value || {}; if (v.t < lim) cur.delete(); else if (String(cur.key).indexOf('w:') === 0) big.push([v.t, cur.key]); cur.continue(); return; }
+        if (big.length > 150) big.sort(function (a, b) { return a[0] - b[0]; }).slice(0, big.length - 150).forEach(function (x) { st.delete(x[1]); });
+      };
+    }).catch(function () {});
+  }, 8000);
   /* 숙박지 사진: 여정(여행 수정)의 숙박지에 붙임 — 같은 여행·같은 숙소면 한 곳 (키 st_여행_장소). 일정 상세의 숙소 일정에서도 끌어와 보여 줌 */
   var STK = {}, STPEND = {};   // STK: 숙박지 사진 키 → trip_id
   function stayKey(tripId, placeId) { var k = 'st_' + tripId + '_' + placeId; STK[k] = String(tripId); return k; }
@@ -3309,10 +3356,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function stayPhLoad(k) {
     if (PH[k] || STPEND[k]) return;
-    if (S.data && String(S.trip) === STK[k] && !(S.data.photoCnt || {})[k]) { PH[k] = []; refreshPhotos(k); return; }   // 지금 여행: 사진 수를 이미 알면 서버에 안 물음
+    var cur = S.data && String(S.trip) === STK[k], cnt = cur ? ((S.data.photoCnt || {})[k] || 0) : null;
+    if (cur && !cnt) { PH[k] = []; refreshPhotos(k); return; }   // 지금 여행: 사진 수를 이미 알면 서버에 안 물음
     STPEND[k] = 1;
-    call('getPhotos', k).then(function (l) { PH[k] = l || []; refreshPhotos(k); }).catch(function () { PH[k] = []; refreshPhotos(k); })
-      .then(function () { delete STPEND[k]; });
+    phLoad(k, cnt).catch(function () { if (!PH[k]) PH[k] = []; refreshPhotos(k); }).then(function () { delete STPEND[k]; });
   }
   function stayPidOf(i) {   // 숙소 일정이면 그 숙박지의 장소 id
     if (!S.data || !i) return '';
@@ -3365,9 +3412,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     pop.hidden = false; draw();
     var big = function () {   // 한 장이면 큰 사진으로 바꿔 선명하게
       var l = PH[id]; if (!l || l.length !== 1 || PHW[l[0].file_id] || !l[0].file_id) return;
-      call('getPhotoWeb', l[0].file_id).then(function (src) { PHW[l[0].file_id] = src; draw(); }).catch(function () {});
+      phBig(l[0].file_id).then(function () { draw(); }).catch(function () {});
     };
-    if (!PH[id]) call('getPhotos', id).then(function (l) { PH[id] = l; draw(); big(); }).catch(function () { pop.hidden = true; });
+    if (!PH[id]) phLoad(id, S.data ? (S.data.photoCnt || {})[id] : null, draw).then(function () { draw(); big(); }).catch(function () { pop.hidden = true; });
     else big();
   }
   /* ---------- 여행 중 「내 주변」 지도 (OpenStreetMap)
@@ -3596,7 +3643,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }
     m.hidden = false;
     hpush('lb');   // 폰 뒤로가기 → 사진만 닫힘
-    if (!PH[LB.id]) { m.querySelector('.lbimg').innerHTML = '<div class="meta">사진 불러오는 중…</div>'; call('getPhotos', LB.id).then(function (l) { PH[LB.id] = l || []; lbDraw(); }).catch(function () { lbClose(); }); }
+    if (!PH[LB.id]) { m.querySelector('.lbimg').innerHTML = '<div class="meta">사진 불러오는 중…</div>'; phLoad(LB.id, S.data ? (S.data.photoCnt || {})[LB.id] : null, lbDraw).then(function () { lbDraw(); }).catch(function () { lbClose(); }); }
     else lbDraw();
   }
   function lbDraw() {
@@ -3610,7 +3657,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     m.classList.toggle('one', l.length < 2);
     if (!PHW[x.file_id] && x.file_id) {   // 선명한 큰 사진으로 바꿈
       var fid = x.file_id;
-      call('getPhotoWeb', fid).then(function (u) { PHW[fid] = u; var c = l[LB.i]; if (LB.open && c && c.file_id === fid) lbDraw(); }).catch(function () {});
+      phBig(fid).then(function () { var c = l[LB.i]; if (LB.open && c && c.file_id === fid) lbDraw(); }).catch(function () {});
     }
   }
   function lbGo(d) { LB.i += d; lbZoom(false); lbDraw(); }
@@ -4009,7 +4056,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   function loadPhotos(id) {
     if (PH[id] || !(S.data.photoCnt || {})[id]) return;
-    call('getPhotos', id).then(function (list) { PH[id] = list; refreshPhotos(id); })
+    phLoad(id, S.data.photoCnt[id])
       .catch(function (e) { var g = $('phgrid'); if (g) g.innerHTML = '<div class="err">사진을 불러오지 못했습니다: ' + esc(e.message || e) + '</div>'; });
   }
   /* 사진 줄이기: 긴 변 max px, JPEG (휴대폰 원본 4000px·5MB → 1600px·약 300KB) */
@@ -4057,7 +4104,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       }).then(function (r) {
         slot.att_id = r.att_id; slot.url = r.url; slot.pending = false; done++;
         if (S.data && (!stTrip || stTrip === String(S.trip))) { S.data.photoCnt = S.data.photoCnt || {}; S.data.photoCnt[id] = (S.data.photoCnt[id] || 0) + 1; }
-        delete PH[id].stale;
+        delete PH[id].stale; phSave(id);
         refreshPhotos(id); if (it) renderList();
         next(k + 1);
       }).catch(function (e) {
@@ -4085,6 +4132,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var gEl = d.closest('[data-phgrid]'), aid = d.dataset.photoDel, id = gEl ? gEl.dataset.phgrid : S.sel;   // 숙박지 사진 칸이면 그 키
     PH[id] = (PH[id] || []).filter(function (x) { return String(x.att_id) !== String(aid); });
     if (S.data && S.data.photoCnt) S.data.photoCnt[id] = Math.max(0, (S.data.photoCnt[id] || 1) - 1);
+    phSave(id);
     refreshPhotos(id); renderList();
     call('deletePhoto', aid).then(function () { toast('사진을 지웠습니다 (드라이브 휴지통)'); })
       .catch(function (x) { toast('삭제 실패: ' + (x.message || x)); delete PH[id]; reloadPlan(id); });
