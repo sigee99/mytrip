@@ -317,10 +317,12 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 .tsel b{font-weight:400;color:var(--mut)}
 .dlgbox .tsel select{padding-left:6px;padding-right:2px}
 .frow{display:flex;gap:10px}
+.fhd{display:flex;align-items:center;gap:10px;margin:0 0 14px}.dlgbox .fhd h2{margin:0 auto 0 0}
+.fhd .fhsel{width:auto;min-width:84px;height:34px;padding:0 8px;font-size:14px;font-weight:600}
 @media (max-width:600px){
   .frow{flex-wrap:wrap;column-gap:8px;row-gap:0}
   .frow>.fld{flex:1 1 calc(50% - 8px)!important}
-  .frow.fr-c>.fld{flex:1 1 0!important}   /* 구분·이동수단·식사는 폰에서도 한 줄 */
+  .frow.fr-c>.fld,.frow.fr-t>.fld{flex:1 1 0!important}   /* 구분·이동수단·식사, 여행의 주제·계절·예산은 폰에서도 한 줄 */
   .costrow{grid-template-columns:minmax(0,1fr) 72px minmax(0,1.2fr) 32px}
 }
 .frow>.fld{flex:1 1 0;min-width:0}
@@ -1747,7 +1749,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     renderNav();
     var keep = S.trip && S.trips.some(function (t) { return String(t.trip_id) === S.trip; }) ? S.trip : (b.trip || null);
     var pick = (keep && S.trips.filter(function (t) { return String(t.trip_id) === String(keep); })[0]) ||
-               S.trips.filter(function (t) { return tStat(t) === '확정' && hasDates(t) && t.start_date <= S.today && S.today <= t.end_date; })[0] ||
+               S.trips.filter(function (t) { return tStat(t) === '계획' && hasDates(t) && t.start_date <= S.today && S.today <= t.end_date; })[0] ||
                S.trips.filter(function (t) { return t.status === '계획'; })[0] || S.trips[0];
     if (!pick) { $('list').innerHTML = '<div class="empty">trips 시트에 여행을 추가하세요.</div>'; return; }
     // 앱을 처음 열 때: 여행 중이면 그 여행 일정, 아니면 메인. 주소 끝 ?p=home / ?p=trip 으로 고정 가능
@@ -1806,8 +1808,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
 
   function dotDate(d) { return String(d || '').replace(/-/g, '.'); }
-  /* 여행 상태: 계획(날짜 선택) · 확정(날짜 필수, 예전 '진행' 포함) · 완료 · 취소 */
-  function tStat(t) { var s = String(t.status || '계획'); return s === '진행' ? '확정' : s; }
+  /* 여행 상태: 계획 · 완료 · 취소 (예전 '확정'·'진행'은 계획으로 봄 — 날짜가 있으면 D-day·여행 중 표시) */
+  function tStat(t) { var s = String(t.status || '계획'); return s === '진행' || s === '확정' ? '계획' : s; }
   function hasDates(t) { return /^\d{4}-\d{2}-\d{2}$/.test(String(t.start_date || '')) && /^\d{4}-\d{2}-\d{2}$/.test(String(t.end_date || '')); }
   function dateText(t) { return hasDates(t) ? dotDate(t.start_date) + ' ~ ' + dotDate(t.end_date) : '날짜 미정'; }
   function tripSort(a, b) {   // 날짜 미정 계획이 맨 위, 그다음 시작일 최근순
@@ -1999,15 +2001,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   var HERO = {};
   function dayDiff(a, b) { var x = String(a).split('-').map(Number), y = String(b).split('-').map(Number); return Math.round((Date.UTC(y[0], y[1] - 1, y[2]) - Date.UTC(x[0], x[1] - 1, x[2])) / 86400000); }
-  function dday(t) {
-    var td = S.today; if (!td || !t.start_date) return '';
-    return td < t.start_date ? 'D-' + dayDiff(td, t.start_date) : '';   // 출발일(D-0)부터는 표시하지 않음
+  function dday(t) {   // 여행 전 D-n, 여행 중 n일차, 끝나면(또는 완료·취소) 없음
+    var td = S.today, st = tStat(t); if (!td || !hasDates(t) || st === '완료' || st === '취소') return '';
+    if (td < t.start_date) return 'D-' + dayDiff(td, t.start_date);
+    if (td <= t.end_date) return (dayDiff(t.start_date, td) + 1) + '일차';
+    return '';
   }
   function renderHead() {
     var t = S.data.trip, dd = dday(t), img = HERO[t.title];
     var n = String(t.member_ids || '').split(',').filter(Boolean).length;
     $('tripHead').innerHTML = '<div class="hero' + (img ? ' img' : '') + '"><div class="hbody"><div class="htl">' +
-      (dd ? '<span class="dday">' + esc(dd) + '</span>' : '') +
+      (dd ? '<span class="dday' + (/일차$/.test(dd) ? ' now' : '') + '">' + esc(dd) + '</span>' : '') +
       '<h1 class="edt" data-edit-trip="' + esc(t.trip_id) + '" title="눌러서 여행 정보 수정">' + esc(t.title) + '<span class="pen">✎</span></h1>' +
       '<span class="hmeta">' + esc(dateText(t)) + (stayText(t) ? ' · ' + esc(stayText(t)) : '') + (n ? ' · ' + n + '명' : '') + '</span></div></div>' +
       '</div>';
@@ -5057,13 +5061,13 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     ] },
     trips: { title: '여행', id: 'trip_id', fields: [
       { k: 'title', l: '제목', req: 1, ph: '예: 2612 겨울 나고야' },
-      { k: 'theme', l: '주제', type: 'select', code: 'trip_theme', req: 1, def: '가족', row: 'a' },
-      { k: 'season', l: '계절', type: 'select', opts: ['봄', '여름', '가을', '겨울'], row: 'a' },
+      { k: 'status', l: '상태', type: 'select', opts: ['계획', '완료', '취소'], def: '계획', req: 1, head: 1 },   // 제목(여행 수정) 옆에 작게
+      { k: 'theme', l: '주제', type: 'select', code: 'trip_theme', req: 1, def: '가족', row: 't' },
+      { k: 'season', l: '계절', type: 'select', opts: ['봄', '여름', '가을', '겨울'], row: 't' },
+      { k: 'budget_krw', l: '예산(원)', type: 'number', row: 't', w: 1.3 },
       { k: 'start_date', l: '시작일', type: 'date', req: 1, row: 'b', w: 1.45 },
       { k: 'end_date', l: '종료일', type: 'date', req: 1, row: 'b', w: 1.45 },
       { k: 'duration', l: '기간 표시', ph: '자동', row: 'b', w: 1 },
-      { k: 'status', l: '상태', type: 'select', code: 'trip_status', req: 1, def: '계획', row: 'c' },
-      { k: 'budget_krw', l: '예산(원)', type: 'number', row: 'c' },
       { k: 'member_ids', l: '동행자', type: 'multi' },
       { k: 'depart_place_id', l: '출발지', type: 'select', src: 'departs' },
       { k: '_stays', l: '숙박지', type: 'stays' },
@@ -5602,8 +5606,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       preps: S.data ? S.data.preps || [] : [] }[tab] || [];
     var rec = id ? rows.filter(function (r) { return String(r[F.id]) === String(id); })[0] : null;
     if (id && !rec) return;
-    var h = '<h2>' + F.title + (rec ? ' 수정' : ' 추가') + '</h2>', curRow = '';
+    var h = '<h2>' + F.title + (rec ? ' 수정' : ' 추가') + '</h2>', curRow = '', headCtl = '';
     F.fields.forEach(function (f) {
+      if (f.head) {   // 제목 줄 오른쪽에 놓는 칸 (여행 상태)
+        var hv = rec ? rec[f.k] : (preset[f.k] || f.def || '');
+        if (f.k === 'status' && (hv === '확정' || hv === '진행' || !hv)) hv = '계획';   // 예전 '확정'은 계획으로
+        headCtl = '<select class="fhsel" id="f_' + f.k + '" name="' + f.k + '" aria-label="' + esc(f.l) + '">' + options(f, hv) + '</select>';
+        return;
+      }
       if ((f.row || '') !== curRow) { if (curRow) h += '</div>'; curRow = f.row || ''; if (curRow) h += '<div class="frow fr-' + curRow + '">'; }
       var fdef = typeof f.def === 'function' ? f.def() : f.def;
       var v = rec ? rec[f.k] : (f.k in preset ? preset[f.k] : (f.k === 'date' ? S.today : (fdef || '')));
@@ -5658,6 +5668,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         (f.help ? '<div class="hint" style="color:var(--mut)">' + esc(f.help) + '</div>' : '');
     });
     if (curRow) h += '</div>';
+    if (headCtl) h = h.replace(/^<h2>([\s\S]*?)<\/h2>/, '<div class="fhd"><h2>$1</h2>' + headCtl + '</div>');
     if (tab === 'fx_topups') h += '<div class="hint" id="ratePrev"></div>';
     if (tab === 'bucket' && rec) {
       var vs = rec.visits || [];
@@ -5682,7 +5693,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     form.dataset.preset = JSON.stringify(preset);
     if ($('dlg').hidden) hpush('dlg');
     $('dlg').hidden = false;
-    var first = form.querySelector('input,select,textarea'); if (first) first.focus();
+    var first = form.querySelector('input:not([type=hidden]),select:not(.fhsel),textarea'); if (first) first.focus();   // 제목 줄의 상태 칸은 건너뜀
     tripReqMark();
     if (tab === 'preps') prepAttInit(rec ? String(rec.prep_id) : '');
     if (tab === 'plan_items') frcInit(rec ? String(rec.item_id) : '');
