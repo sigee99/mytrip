@@ -126,6 +126,12 @@ html.spl,html.spl body{background:#00b4ec}
       }, Math.max(0, 1900 - (Date.now() - t0)));
     });
   })();
+  /* PC 앱: 맨 위 타이틀바를 짙은 남색으로 (폰은 상태 표시줄이라 하늘색 그대로) */
+  try {
+    if (matchMedia('(min-width:901px) and (hover:hover) and (pointer:fine)').matches) {
+      var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute('content', '#083b70');
+    }
+  } catch (e) {}
   window.__APPPAN = true;   // 앱판 표시 (앱 안 카메라 등은 앱판에서만)
   window.myTripConnReset = function () { localStorage.removeItem(CK); location.reload(); };
   if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
@@ -315,6 +321,11 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed="true"]{background:var(--acc);color:#fff;font-weight:700}
 .stayrow .st-sum{grid-column:1/3;font-size:12px;color:var(--acc);min-height:0}
+.stayrow .st-phw{grid-column:1/3}.stayrow .st-phw:empty{display:none}
+.stph{margin-top:2px}.stphd{display:flex;align-items:center;gap:6px}.stphd b{font-size:13px;color:#495057;margin-right:auto}
+.stphb{display:flex;gap:6px;align-items:center}.stphb .btn{margin:0!important}.stphb .btn{display:inline-flex;align-items:center;gap:4px;min-height:30px;height:30px;padding:0 10px;font-size:13px;cursor:pointer}.stphb .btn .ic{width:15px;height:15px}
+.stph .phgrid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));margin-top:6px}.stph .phgrid .meta{font-size:12px}
+.phbox .stphd b{font-size:15px;color:var(--ink)}
 .stayrow .st-sum:empty{display:none}
 .tsel{display:flex;align-items:center;gap:2px}
 .tsel select{flex:1;min-width:0}
@@ -327,7 +338,9 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:600px){
   .frow{flex-wrap:wrap;column-gap:8px;row-gap:0}
   .frow>.fld{flex:1 1 calc(50% - 8px)!important}
-  .frow.fr-c>.fld,.frow.fr-t>.fld,.frow.fr-d>.fld{flex:1 1 0!important}   /* 구분·이동수단·식사, 여행의 주제·계절·예산은 폰에서도 한 줄 */
+  .frow.fr-c>.fld,.frow.fr-t>.fld,.frow.fr-d>.fld{flex:1 1 0!important}
+  .frow.fr-d>.fld:last-child{flex:0 0 74px!important}   /* 기간은 좁게 → 날짜 칸을 넓게 */
+  .frow.fr-d input[type=date]{padding-right:6px}.frow.fr-d input[type=date]::-webkit-calendar-picker-indicator{display:none}   /* 폰: 날짜 ▼ 없앰 (눌러도 달력은 열림) */   /* 구분·이동수단·식사, 여행의 주제·계절·예산은 폰에서도 한 줄 */
   .costrow{grid-template-columns:minmax(0,1fr) 72px minmax(0,1.2fr) 32px}
 }
 .frow>.fld{flex:1 1 0;min-width:0}
@@ -3279,6 +3292,36 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   /* ---------- 일정 사진 ---------- */
   var PH = {};   // item_id → 사진 목록 (getPhotos 결과)
+  /* 숙박지 사진: 여정(여행 수정)의 숙박지에 붙임 — 같은 여행·같은 숙소면 한 곳 (키 st_여행_장소). 일정 상세의 숙소 일정에서도 끌어와 보여 줌 */
+  var STK = {}, STPEND = {};   // STK: 숙박지 사진 키 → trip_id
+  function stayKey(tripId, placeId) { var k = 'st_' + tripId + '_' + placeId; STK[k] = String(tripId); return k; }
+  function stayPhBox(k, title) {
+    var inp = function (cam) { return '<input type="file" accept="image/*"' + (cam ? ' capture="environment" data-cam="1"' : ' multiple') + ' hidden data-photo-item="' + esc(k) + '">'; };
+    var btns = isPhone() ? '<label class="btn sub">' + ico('camera') + '촬영' + inp(1) + '</label><label class="btn sub">🖼 앨범' + inp(0) + '</label>'
+      : '<label class="btn sub">' + ico('camera') + '사진 추가' + inp(0) + '</label>';
+    return '<div class="stph"><div class="stphd"><b>' + esc(title || '숙박지 사진') + '</b><span class="stphb">' + btns + '</span></div>' +
+      '<div class="phgrid" data-phgrid="' + esc(k) + '">' + (PH[k] ? photoGrid(k) : '<div class="meta">사진 불러오는 중…</div>') + '</div></div>';
+  }
+  function stayPhLoad(k) {
+    if (PH[k] || STPEND[k]) return;
+    if (S.data && String(S.trip) === STK[k] && !(S.data.photoCnt || {})[k]) { PH[k] = []; refreshPhotos(k); return; }   // 지금 여행: 사진 수를 이미 알면 서버에 안 물음
+    STPEND[k] = 1;
+    call('getPhotos', k).then(function (l) { PH[k] = l || []; refreshPhotos(k); }).catch(function () { PH[k] = []; refreshPhotos(k); })
+      .then(function () { delete STPEND[k]; });
+  }
+  function stayPidOf(i) {   // 숙소 일정이면 그 숙박지의 장소 id
+    if (!S.data || !i) return '';
+    if (i.place_id === '@stay') { var y = stayOn(i.date); return y ? String(y.place_id) : ''; }
+    return (S.data.stays || []).some(function (y) { return String(y.place_id) === String(i.place_id); }) ? String(i.place_id) : '';
+  }
+  function stayPhFill(row) {   // 여행 수정 창의 숙박지 줄 아래 사진 칸
+    var w = row.querySelector('[data-stph]'); if (!w) return;
+    var pid = (row.querySelector('.st-place') || {}).value || '';
+    if (!FORM_REC_ID) { w.innerHTML = '<div class="meta">여행을 저장한 뒤 사진을 올릴 수 있어요</div>'; return; }
+    if (!pid) { w.innerHTML = ''; return; }
+    var k = stayKey(FORM_REC_ID, pid); if (w.dataset.k === k && w.innerHTML) return;
+    w.dataset.k = k; w.innerHTML = stayPhBox(k, '숙박지 사진'); stayPhLoad(k);
+  }
   function photoBox(i) {
     return '<div class="phbox"><div class="phhd"><h3>사진</h3>' +
       '<label class="btn sub phadd">' + ico('camera') + '사진 추가<input type="file" accept="image/*" multiple hidden data-photo-item="' + esc(i.item_id) + '"></label></div>' +
@@ -3565,7 +3608,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   function refreshPhotos(id) {
     var g = $('phgrid'); if (g && S.sel === String(id)) g.innerHTML = photoGrid(id);
-    var c = $('phCnt'), n = (S.data.photoCnt || {})[id] || 0; if (c && S.sel === String(id)) c.textContent = n ? ' ' + n : '';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-phgrid]'), function (x) { if (x.dataset.phgrid === String(id)) x.innerHTML = photoGrid(id); });   // 숙박지 사진 칸
+    var c = $('phCnt'), n = S.data ? (S.data.photoCnt || {})[id] || 0 : 0; if (c && S.sel === String(id)) c.textContent = n ? ' ' + n : '';
   }
   /* 상세 아래 [비용] [사진] 의 작은 창 */
   function miniOpen(title, body, foot) {
@@ -3965,7 +4009,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     } catch (e) {}
   }
   function uploadPhotos(id, files) {
-    var it = itemById(id); if (!it || !files.length) return;
+    var it = S.data ? itemById(id) : null, stTrip = STK[id]; if ((!it && !stTrip) || !files.length) return;   // 일정 사진 또는 숙박지 사진
     PH[id] = PH[id] || [];
     var n = files.length, done = 0;
     var next = function (k) {
@@ -3976,12 +4020,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       Promise.all([shrink(f, 1600, 0.82), shrink(f, 1000, 0.75, 420)]).then(function (r) {
         slot.thumb = r[1];
         refreshPhotos(id);
-        return call('uploadPhoto', { trip_id: S.trip, item_id: id, web: r[0], thumb: r[1], name: f.name, taken_at: slot.taken_at });
+        return call('uploadPhoto', { trip_id: stTrip || S.trip, item_id: id, web: r[0], thumb: r[1], name: f.name, taken_at: slot.taken_at });
       }).then(function (r) {
         slot.att_id = r.att_id; slot.url = r.url; slot.pending = false; done++;
-        S.data.photoCnt = S.data.photoCnt || {}; S.data.photoCnt[id] = (S.data.photoCnt[id] || 0) + 1;
+        if (S.data && (!stTrip || stTrip === String(S.trip))) { S.data.photoCnt = S.data.photoCnt || {}; S.data.photoCnt[id] = (S.data.photoCnt[id] || 0) + 1; }
         delete PH[id].stale;
-        refreshPhotos(id); renderList();
+        refreshPhotos(id); if (it) renderList();
         next(k + 1);
       }).catch(function (e) {
         PH[id].splice(PH[id].indexOf(slot), 1); refreshPhotos(id);
@@ -4005,9 +4049,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (!d) return;
     e.preventDefault(); e.stopPropagation();
     if (!d.classList.contains('sure')) { d.classList.add('sure'); d.textContent = '삭제'; setTimeout(function () { d.classList.remove('sure'); d.textContent = '✕'; }, 3000); return; }
-    var aid = d.dataset.photoDel, id = S.sel;
+    var gEl = d.closest('[data-phgrid]'), aid = d.dataset.photoDel, id = gEl ? gEl.dataset.phgrid : S.sel;   // 숙박지 사진 칸이면 그 키
     PH[id] = (PH[id] || []).filter(function (x) { return String(x.att_id) !== String(aid); });
-    S.data.photoCnt[id] = Math.max(0, (S.data.photoCnt[id] || 1) - 1);
+    if (S.data && S.data.photoCnt) S.data.photoCnt[id] = Math.max(0, (S.data.photoCnt[id] || 1) - 1);
     refreshPhotos(id); renderList();
     call('deletePhoto', aid).then(function () { toast('사진을 지웠습니다 (드라이브 휴지통)'); })
       .catch(function (x) { toast('삭제 실패: ' + (x.message || x)); delete PH[id]; reloadPlan(id); });
@@ -4466,12 +4510,15 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       h += costBox(i) + '<div class="muted">연결된 장소가 없습니다. plan_items 시트의 place_id를 입력하세요.</div>';
     }
     if (nearOk(i)) h += '<div class="nrec"><div class="rech"><h3>주변 추천</h3><span class="meta" id="nrsrc"></span></div><div id="nrecs" class="recs"><div class="meta">주변 장소를 찾는 중…</div></div></div>';
+    var spid = stayPidOf(i), spk = spid ? stayKey(S.trip, spid) : '';   // 숙소 일정: 여정에 등록한 숙박지 사진을 끌어와 보여 줌 (여기서 올려도 숙박지에 저장)
+    if (spk) h += '<div class="phbox">' + stayPhBox(spk, '숙박지 사진') + '</div>';
     // 맨 아래 고정: 비용 · 사진 (누르면 작은 창에서 등록·확인)
     var pc = (S.data.photoCnt || {})[i.item_id] || 0, cn = costsOf(i).length;
     h += '<div class="dfoot"><button class="btn" data-act="cost-pop" data-id="' + iid + '">' + ico('coin') + '비용' + (cn ? ' <b>' + cn + '</b>' : '') + '</button>' +
       '<button class="btn" data-act="photo-pop" data-id="' + iid + '">' + ico('camera') + '사진<b id="phCnt">' + (pc ? ' ' + pc : '') + '</b></button>' +
       '<input type="file" accept="image/*" multiple hidden id="phIn" data-photo-item="' + iid + '"></div>';
     box.innerHTML = h;
+    if (spk) stayPhLoad(spk);
     box.classList.add('open');
     box.scrollTop = 0;
     setTimeout(function () { var f = box.querySelector('iframe.map[data-lsrc]'); if (f && !f.src) f.src = f.dataset.lsrc; }, 300);   // 상세가 먼저 열리고 지도는 조금 뒤에 (열릴 때 끊김 줄이기)
@@ -5706,8 +5753,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     form.dataset.preset = JSON.stringify(preset);
     if ($('dlg').hidden) hpush('dlg');
     $('dlg').hidden = false;
-    if (tab === 'trips') tripAuto();
-    var first = form.querySelector('input:not([type=hidden]),select:not(.fhsel),textarea'); if (first) first.focus();   // 제목 줄의 상태 칸은 건너뜀
+    if (tab === 'trips') { tripAuto(); Array.prototype.forEach.call(form.querySelectorAll('.stayrow'), stayPhFill); }
+    var first = form.querySelector('input:not([type=hidden]),select:not(.fhsel),textarea'); if (first && !isPhone()) first.focus();   // 제목 줄의 상태 칸은 건너뜀. 폰은 키보드가 화면을 가리니 자동으로 커서 안 넣음
     tripReqMark();
     if (tab === 'preps') prepAttInit(rec ? String(rec.prep_id) : '');
     if (tab === 'plan_items') frcInit(rec ? String(rec.item_id) : '');
@@ -5858,7 +5905,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           return '<option value="' + esc(m.method_id) + '"' + (String(m.method_id) === String(y && y.method_id) ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + cashOpt(ytc) +
       '</select></div>' +
       '<label class="st-paid"><input type="checkbox" class="st-pd"' + (y && y.paid === 'Y' ? ' checked' : '') + '> 결제 완료</label>' +
-      '<div class="st-sum">' + esc(staySum(y)) + '</div></div>';
+      '<div class="st-sum">' + esc(staySum(y)) + '</div><div class="st-phw" data-stph></div></div>';
   }
   function nightsOf(a, b) {
     if (!a || !b) return 0;
@@ -5886,7 +5933,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function refreshStay(r) { r.querySelector('.st-sum').textContent = staySum(stayOfRow(r)); }
   $('dlgForm').addEventListener('input', function (e) { var r = e.target.closest('.stayrow'); if (r) refreshStay(r); });
-  $('dlgForm').addEventListener('change', function (e) { var r = e.target.closest('.stayrow'); if (r) refreshStay(r); tripReqMark(); tripAuto(); });
+  $('dlgForm').addEventListener('change', function (e) { var r = e.target.closest('.stayrow'); if (r) { refreshStay(r); if (e.target.classList.contains('st-place')) stayPhFill(r); } tripReqMark(); tripAuto(); });
   $('dlgForm').addEventListener('input', function (e) { if (e.target.id === 'f_start_date' || e.target.id === 'f_end_date') tripAuto(); });
   /* 여행 수정: 시작일·종료일로 기간(4박5일)과 계절을 자동으로 채움 */
   function seasonOf(d) { var m = Number(String(d).slice(5, 7)); return !m ? '' : m >= 3 && m <= 4 ? '봄' : m >= 5 && m <= 8 ? '여름' : m >= 9 && m <= 11 ? '가을' : '겨울'; }
