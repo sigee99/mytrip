@@ -1461,6 +1461,8 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .dct{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;padding:6px 10px 0;font-size:13px;color:var(--mut)}.dct b{font-size:15px;color:var(--ink)}.dct small{font-size:12px}
 .srow.unpaid .am,.srow.unpaid .nm{color:#868e96}.srow .upd{font-size:11px;color:#e8590c;font-weight:600}
 .unpb{border-color:#ffd8a8!important;background:#fff9f0!important}.unpb h4 .btn{margin-left:auto;padding:4px 10px;font-size:12px}.unpb .nomr .btn{padding:4px 10px;font-size:12px;flex:none}
+.ynf{display:flex;align-items:center;gap:6px;font-size:14px;min-height:38px}.ynf input{width:18px;height:18px;margin:0;flex:none}.ynf small{color:#868e96;font-size:12px}
+.prow .pa.est{color:#adb5bd;font-weight:400}
 .minibd{padding:14px 18px;overflow-y:auto}.minibd .costrow{margin-bottom:6px}
 .minibd .costrow input,.minibd .costrow select{font-size:14px;padding:6px;border:1px solid #cfd5de;min-width:0;width:100%;background:#fff}
 .minibd .phadd{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;cursor:pointer}
@@ -4488,6 +4490,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         rows.push({ tb: 'costs', id: c.cost_id, dt: dayOf(i), tm: i.time, nm: (i.title || (resolvePlace(i) || {}).name || '') + (c.title && c.title !== i.title ? ' · ' + c.title : ''), a: c.amount, cur: c.currency || 'KRW' });
       });
     });
+    var ts = S.data.trip && S.data.trip.start_date;
+    if (ts && ts <= td) (S.data.preps || []).forEach(function (r) {
+      if (r.amount === '' || r.amount == null || r.paid === 'Y') return;
+      rows.push({ tb: 'preps', id: r.prep_id, dt: '', nm: '준비물 · ' + r.title, a: r.amount, cur: r.currency || 'KRW' });
+    });
     if (!rows.length) return '';
     rows.sort(function (a, b) { return String(a.dt).localeCompare(String(b.dt)) || String(a.tm || '').localeCompare(String(b.tm || '')); });
     UNP = rows;
@@ -4506,7 +4513,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     list.reduce(function (p, r) { return p.then(function () { return call('setPaid', r.tb, r.id, true); }); }, Promise.resolve())
       .then(function () {
         list.forEach(function (r) {
-          var arr = r.tb === 'costs' ? S.data.costs : S.data.stays, key = r.tb === 'costs' ? 'cost_id' : 'stay_id';
+          var arr = r.tb === 'costs' ? S.data.costs : r.tb === 'preps' ? S.data.preps : S.data.stays, key = { costs: 'cost_id', preps: 'prep_id', trip_stays: 'stay_id' }[r.tb];
           (arr || []).forEach(function (o) { if (String(o[key]) === String(r.id)) o.paid = 'Y'; });
         });
         ST.stale = true; toast(list.length > 1 ? list.length + '건 결제 완료로 저장했습니다' : '결제 완료로 저장했습니다'); renderTab(); renderList();
@@ -4522,7 +4529,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         rows.push({ tb: 'costs', id: c.cost_id, obj: c, dt: dayOf(i), tm: i.time, nm: (i.title || (resolvePlace(i) || {}).name || '') + (c.title && c.title !== i.title ? ' · ' + c.title : ''), cat: c.category, a: c.amount, cur: c.currency || 'KRW' });
       });
     });
-    (S.data.preps || []).forEach(function (r) { if (r.done === 'Y' && r.amount !== '' && r.amount != null && !r.method_id) rows.push({ tb: 'preps', id: r.prep_id, obj: r, dt: '', nm: '준비물 · ' + r.title, a: r.amount, cur: r.currency || 'KRW' }); });
+    (S.data.preps || []).forEach(function (r) { if (r.paid === 'Y' && r.amount !== '' && r.amount != null && !r.method_id) rows.push({ tb: 'preps', id: r.prep_id, obj: r, dt: '', nm: '준비물 · ' + r.title, a: r.amount, cur: r.currency || 'KRW' }); });
     if (!rows.length) return '';
     rows.sort(function (a, b) { return String(a.dt).localeCompare(String(b.dt)) || String(a.tm || '').localeCompare(String(b.tm || '')); });
     NOM = rows;
@@ -4576,7 +4583,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   /* 정산용: 준비물 비용 (all=true 면 전체, 아니면 준비 완료한 것만) */
   function prepCosts(all) {
-    return (S.data.preps || []).filter(function (r) { return r.amount !== '' && r.amount != null && (all || r.done === 'Y'); })
+    return (S.data.preps || []).filter(function (r) { return r.amount !== '' && r.amount != null && (all || r.paid === 'Y'); })   // 정산은 결제 완료 체크한 것만
       .map(function (r) { var k = prepKrwOf(r); return { v: k.v || 0, sure: k.sure, cat: '준비물', m: r.method_id }; });
   }
   /* ---------- 준비물 예약 캡처: 붙여넣기(Ctrl+V) · 이미지 선택 · 촬영/앨범 → 드라이브 저장 + 글자 읽어 칸 채우기 ---------- */
@@ -4720,7 +4727,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           '<span class="pw">' + esc(r.person_id ? personName(r.person_id) : '') + '</span>' +
           '<span class="pm" title="' + esc(r.memo || '') + '"' + (r.person_id ? ' data-w="' + esc(personName(r.person_id)) + '"' : '') + '>' + esc(r.memo || '') + '</span>' +
           '<span class="pc">' + (((S.data.photoCnt || {})[r.prep_id]) ? '<span class="pclip" title="예약 캡처 ' + S.data.photoCnt[r.prep_id] + '장">📎</span>' : '') + '</span>' +
-          '<span class="pa">' + (r.amount !== '' && r.amount != null ? esc(money(r.amount, r.currency || 'KRW')) : '') + '</span></div>';
+          '<span class="pa' + (r.paid === 'Y' ? ' paid' : ' est') + '"' + (r.amount !== '' && r.amount != null ? ' title="' + (r.paid === 'Y' ? '결제 완료' : '아직 결제 전 (예상)') + '"' : '') + '>' + (r.amount !== '' && r.amount != null ? esc(money(r.amount, r.currency || 'KRW')) : '') + '</span></div>';
       }).join('') + '</div>';
     });
     $('tabBody').innerHTML = h;
@@ -4919,6 +4926,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       { k: 'amount', l: '비용', type: 'number', ph: '살 때만', row: 'c', w: 1.2 },
       { k: 'currency', l: '통화', type: 'select', code: 'currency', def: 'KRW', row: 'c', w: 0.9 },
       { k: 'method_id', l: '결제수단', type: 'select', src: 'methods', row: 'c', w: 1.5 },
+      { k: 'paid', l: '결제', type: 'yn', ph: '결제 완료', help2: '체크한 준비물 비용만 정산(실행 비용)·카드 잔액에 포함' },
       { k: 'memo', l: '메모' },
       { k: 'trip_id', type: 'hidden' },
       { k: 'done', type: 'hidden' },
@@ -5480,6 +5488,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           '<div class="hint" id="regionInfo">' + esc(placeHint(v, rec)) + '</div>';
       }
       else if (f.type === 'time') ctl = timeSel(name, f.k, v);
+      else if (f.type === 'yn') ctl = '<span class="ynf"><input type="checkbox" id="' + name + '" name="' + f.k + '" value="Y"' + (v === 'Y' ? ' checked' : '') + '> ' + esc(f.ph || '') + (f.help2 ? ' <small>' + esc(f.help2) + '</small>' : '') + '</span>';
       else if (f.type === 'textarea') ctl = '<textarea id="' + name + '" name="' + f.k + '" placeholder="' + esc(f.ph || '') + '">' + esc(v) + '</textarea>';
       else {
         var type = f.type === 'date' ? 'date' : f.type === 'time' ? 'time' : 'text';   // 금액(number)은 쉼표 넣으려고 text
@@ -5988,7 +5997,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var tripPlan = tab === 'trips' && form.elements.namedItem('status') && form.elements.namedItem('status').value === '계획';
     F.fields.forEach(function (f) {
       if (f.type === 'stays' || f.type === 'costs') return;
-      var v = f.type === 'multi'
+      var v = f.type === 'yn' ? (form.elements.namedItem(f.k).checked ? 'Y' : '')
+        : f.type === 'multi'
         ? Array.prototype.filter.call(form.querySelectorAll('input[name="' + f.k + '"]'), function (c) { return c.checked; })
             .map(function (c) { return c.value; }).join(',')
         : String(form.elements.namedItem(f.k).value).trim();
