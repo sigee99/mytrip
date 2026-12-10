@@ -250,6 +250,7 @@ span.navlink{cursor:default;display:flex;align-items:center}
 .stayrow .money{grid-column:1/3;display:flex;align-items:center;gap:6px}
 .stayrow .money .st-amt{flex:1;min-width:0;text-align:right}
 .stayrow .money .st-cur{flex:none;width:auto}
+.stayrow .st-paid{grid-column:1/3;display:flex;align-items:center;gap:6px;font-size:13px;color:#495057;cursor:pointer}.stayrow .st-paid input{width:16px;height:16px;margin:0;flex:none}.stayrow .st-paid small{color:#868e96}
 .stayrow .money{flex-wrap:wrap}.stayrow .money .st-amt{min-width:90px}
 .stayrow .money .st-mt{flex:1.4;min-width:130px}
 .costs{display:flex;flex-direction:column;gap:6px}
@@ -1458,6 +1459,8 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .dcr .ca{flex:none;text-align:right;display:flex;flex-direction:column;line-height:1.2}.dcr .ca b{font-size:15px}.dcr .ca small{font-size:11px;color:#868e96}
 .dcr.est .ca b,.dcr.est .ct{color:#868e96}.dcr.est .ca b{font-weight:500}
 .dct{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;padding:6px 10px 0;font-size:13px;color:var(--mut)}.dct b{font-size:15px;color:var(--ink)}.dct small{font-size:12px}
+.srow.unpaid .am,.srow.unpaid .nm{color:#868e96}.srow .upd{font-size:11px;color:#e8590c;font-weight:600}
+.unpb{border-color:#ffd8a8!important;background:#fff9f0!important}.unpb h4 .btn{margin-left:auto;padding:4px 10px;font-size:12px}.unpb .nomr .btn{padding:4px 10px;font-size:12px;flex:none}
 .minibd{padding:14px 18px;overflow-y:auto}.minibd .costrow{margin-bottom:6px}
 .minibd .costrow input,.minibd .costrow select{font-size:14px;padding:6px;border:1px solid #cfd5de;min-width:0;width:100%;background:#fff}
 .minibd .phadd{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;cursor:pointer}
@@ -2060,7 +2063,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       d.items.filter(function (i) { return i.status !== '취소'; }).forEach(function (i) {
         planC = planC.concat(itemCosts(i)); doneC = doneC.concat(itemCosts(i, true));
       });
-      planC = planC.concat(extra, prepCosts(true)); doneC = doneC.concat(extra, prepCosts(false));
+      planC = planC.concat(extra, prepCosts(true)); doneC = doneC.concat(extraCosts(true), prepCosts(false));
       var cat = function (arr) { var o = {}; arr.forEach(function (c) { o[c.cat] = (o[c.cat] || 0) + (c.v || 0); }); return o; };
       return { plan: sum(planC), done: sum(doneC), planCat: cat(planC), doneCat: cat(doneC) };
     } catch (e) {   // 계산 중 오류가 나도 메인은 그려지게 (원인은 콘솔과 안내로)
@@ -4361,9 +4364,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     return krwOf({ local_amount: t, currency: y.currency || 'KRW', krw_billed: y.krw_billed,
       billed_status: y.krw_billed !== '' && y.krw_billed != null ? '확정' : '', method_id: y.method_id });
   }
-  function extraCosts() {
+  function extraCosts(onlyPaid) {   // 숙박비: onlyPaid 이면 결제 완료 체크한 것만 (정산·실행), 아니면 전부 (계획)
     var out = [];
     (S.data.stays || []).forEach(function (y) {
+      if (onlyPaid && y.paid !== 'Y') return;
       var k = stayKrwOf(y); if (!k) return;
       out.push({ v: k.v || 0, sure: k.sure, cat: '숙박', m: y.method_id, label: y.name });
     });
@@ -4378,7 +4382,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var dates = [];
     done.forEach(function (i) { if (dates.indexOf(dayOf(i)) < 0) dates.push(dayOf(i)); });
     dates.sort();
-    var stayC = extraCosts();
+    var stayC = extraCosts(true);
     var pre = d.items.filter(function (i) { return i.status !== '완료' && i.status !== '취소' && costsOf(i).some(function (c) { return c.paid === 'Y' && c.amount !== ''; }); });   // 미리 결제한 비용 (일정은 아직)
     var preK = function (i) { return itemCosts(i, true).reduce(function (s, c) { return s + c.v; }, 0); };
     var preTot = pre.reduce(function (s, i) { return s + preK(i); }, 0);
@@ -4388,7 +4392,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       h += '<div class="rday"><h3>숙박<span class="meta">여행 정보에서 수정</span><span class="tot">' + esc(money(stayC.reduce(function (s, c) { return s + c.v; }, 0), 'KRW')) + '</span></h3>' +
         d.stays.map(function (y) {
           var k = stayKrwOf(y), t = stayTotal(y);
-          return '<div class="srow" data-edit-trip="' + esc(S.trip) + '"><span class="nm">' + esc(y.name) + '</span><span class="dt">' + esc(dotDate(y.check_in).slice(5)) + ' ~ ' + esc(dotDate(y.check_out).slice(5)) +
+          return '<div class="srow' + (y.paid === 'Y' ? '' : ' unpaid') + '" data-edit-trip="' + esc(S.trip) + '"><span class="nm">' + esc(y.name) + (y.paid === 'Y' ? '' : ' <small class="upd">미결제</small>') + '</span><span class="dt">' + esc(dotDate(y.check_in).slice(5)) + ' ~ ' + esc(dotDate(y.check_out).slice(5)) +
             ' · ' + nightsOf(y.check_in, y.check_out) + '박</span><span class="mt">' + esc(y.method_id ? methodNameSafe(y.method_id) : '') + '</span>' +
             '<span class="am">' + (t != null ? esc(money(t, y.currency || 'KRW')) + ((y.currency || 'KRW') !== 'KRW' && k ? '<small>' + esc(krwText(k)) + '</small>' : '') : '<small>금액 없음</small>') + '</span></div>';
         }).join('') + '</div>';
@@ -4441,7 +4445,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       G[d] = G[d] || {}; G[d][k] = (G[d][k] || 0) + c.v; tot[d] = (tot[d] || 0) + c.v;
     };
     S.data.items.forEach(function (i) { itemCosts(i, true).forEach(function (c) { add(dayOf(i), c); }); });
-    (S.data.stays || []).forEach(function (y) { var k = stayKrwOf(y); if (k && k.v) add(y.check_in, { v: k.v, cat: '숙박', m: y.method_id }); });
+    (S.data.stays || []).forEach(function (y) { if (y.paid !== 'Y') return; var k = stayKrwOf(y); if (k && k.v) add(y.check_in, { v: k.v, cat: '숙박', m: y.method_id }); });
     if (!days.length) return '';
     days.sort();
     if (DBY === 'cat') {   // 설정의 비용 구분 순서
@@ -4466,10 +4470,49 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var b = e.target.closest && e.target.closest('[data-dby]'); if (!b) return;
     DBY = b.dataset.dby; renderSettle();
   });
+  /* 결제 확인 필요: 날짜가 지났는데 정산에 안 들어간 숙박비·비용 (결제 완료 미체크) → [결제 완료] 누르면 바로 저장 */
+  var UNP = [];
+  function unpaidList() {
+    var rows = [], td = S.today;
+    (S.data.stays || []).forEach(function (y) {
+      var t = stayTotal(y); if (!t || y.paid === 'Y' || !(y.check_in && y.check_in <= td)) return;
+      rows.push({ tb: 'trip_stays', id: y.stay_id, dt: y.check_in, nm: '숙박 · ' + y.name, a: t, cur: y.currency || 'KRW' });
+    });
+    S.data.items.forEach(function (i) {
+      if (i.status === '취소' || i.status === '완료' || !(dayOf(i) < td)) return;
+      costsOf(i).forEach(function (c) {
+        if (c.amount === '' || c.amount == null || c.paid === 'Y') return;
+        rows.push({ tb: 'costs', id: c.cost_id, dt: dayOf(i), tm: i.time, nm: (i.title || (resolvePlace(i) || {}).name || '') + (c.title && c.title !== i.title ? ' · ' + c.title : ''), a: c.amount, cur: c.currency || 'KRW' });
+      });
+    });
+    if (!rows.length) return '';
+    rows.sort(function (a, b) { return String(a.dt).localeCompare(String(b.dt)) || String(a.tm || '').localeCompare(String(b.tm || '')); });
+    UNP = rows;
+    return '<div class="nomb unpb"><h4>결제 확인 필요 <b>' + rows.length + '건</b><small>날짜가 지났지만 정산에 안 들어간 예정 금액 · 누르면 바로 저장</small>' +
+      '<button type="button" class="btn sub" data-unp="all">모두 결제 완료</button></h4>' +
+      rows.map(function (r, k) {
+        return '<div class="nomr"><span class="nd">' + esc(r.dt ? dlabel(r.dt) : '—') + '</span><span class="nn">' + esc(r.nm) + '</span>' +
+          '<span class="na">' + esc(money(r.a, r.cur)) + '</span><button type="button" class="btn sub" data-unp="' + k + '">결제 완료</button></div>';
+      }).join('') + '</div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-unp]'); if (!b || snapGuard()) return;
+    var list = b.dataset.unp === 'all' ? UNP.slice() : [UNP[Number(b.dataset.unp)]];
+    if (!list.length || !list[0]) return;
+    b.disabled = true;
+    list.reduce(function (p, r) { return p.then(function () { return call('setPaid', r.tb, r.id, true); }); }, Promise.resolve())
+      .then(function () {
+        list.forEach(function (r) {
+          var arr = r.tb === 'costs' ? S.data.costs : S.data.stays, key = r.tb === 'costs' ? 'cost_id' : 'stay_id';
+          (arr || []).forEach(function (o) { if (String(o[key]) === String(r.id)) o.paid = 'Y'; });
+        });
+        ST.stale = true; toast(list.length > 1 ? list.length + '건 결제 완료로 저장했습니다' : '결제 완료로 저장했습니다'); renderTab(); renderList();
+      }).catch(function (x) { b.disabled = false; toast('실패: ' + (x.message || x)); });
+  });
   /* 결제수단 미지정: 비용·숙박·준비물을 모아 여기서 바로 지정 */
   function noMethodList() {
     var rows = [];
-    (S.data.stays || []).forEach(function (y) { var t = stayTotal(y); if (t && !y.method_id) rows.push({ tb: 'trip_stays', id: y.stay_id, obj: y, dt: y.check_in, nm: '숙박 · ' + y.name, a: t, cur: y.currency || 'KRW' }); });
+    (S.data.stays || []).forEach(function (y) { var t = stayTotal(y); if (t && !y.method_id && y.paid === 'Y') rows.push({ tb: 'trip_stays', id: y.stay_id, obj: y, dt: y.check_in, nm: '숙박 · ' + y.name, a: t, cur: y.currency || 'KRW' }); });
     S.data.items.forEach(function (i) {
       costsOf(i).forEach(function (c) {   // 정산: 완료한 일정 또는 결제 완료로 체크한 비용만
         if (c.amount === '' || c.amount == null || c.method_id || !costPaid(i, c)) return;
@@ -4710,7 +4753,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var sum = function (arr) { return arr.reduce(function (s, c) { return s + c.v; }, 0); };
     var planC = [], doneC = [];
     live.forEach(function (i) { planC = planC.concat(itemCosts(i)); doneC = doneC.concat(itemCosts(i, true)); });
-    planC = planC.concat(extra, prepCosts(true)); doneC = doneC.concat(extra, prepCosts(false));
+    planC = planC.concat(extra, prepCosts(true)); doneC = doneC.concat(extraCosts(true), prepCosts(false));
     var plan = sum(planC), total = sum(doneC), pend = doneC.filter(function (c) { return !c.sure; }).length;
     var byCat = {}, byMethod = {};
     doneC.forEach(function (c) {
@@ -4732,7 +4775,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         (budget ? '<div class="meter scm' + (pct > 100 ? ' over' : '') + '"><i style="width:' + Math.min(pct, 100) + '%"></i></div>' : '') + '</div>' +
       '<div class="sc"><div class="lb">1인당 (' + members + '명)</div><div class="vl">' + esc(money(Math.round(cost / members), 'KRW')) + '</div></div></div>' +
       '<div class="chartrow c3">' + catDonut(Object.assign({}, byCat), total) + catDonut(Object.assign({}, byMethod), total, '결제수단별 지출', methodCol) + dayBars() + '</div>' +
-      fxResult() + bars('분류별', byCat, total) + noMethodList() + krwTable();
+      fxResult() + bars('분류별', byCat, total) + noMethodList() + unpaidList() + krwTable();
     $('tabBody').innerHTML = h;
   }
 
@@ -5626,6 +5669,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         (ST.data.methods || []).filter(function (m) { return (m.active !== 'N' && methodFits(m, ytc)) || String(m.method_id) === String(y && y.method_id); }).map(function (m) {
           return '<option value="' + esc(m.method_id) + '"' + (String(m.method_id) === String(y && y.method_id) ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + cashOpt(ytc) +
       '</select></div>' +
+      '<label class="st-paid"><input type="checkbox" class="st-pd"' + (y && y.paid === 'Y' ? ' checked' : '') + '> 결제 완료 <small>체크한 숙박비만 정산(실행 비용)·카드 잔액에 포함</small></label>' +
       '<div class="st-sum">' + esc(staySum(y)) + '</div></div>';
   }
   function nightsOf(a, b) {
@@ -5649,7 +5693,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       currency: r.querySelector('.st-cur').value,
       method_id: r.querySelector('.st-mt').value,
       krw_billed: r.dataset.krw === '' || r.dataset.krw == null ? '' : Number(r.dataset.krw),
-      amount_basis: (r.querySelector('[data-basis][aria-pressed="true"]') || { dataset: { basis: '전체' } }).dataset.basis };
+      amount_basis: (r.querySelector('[data-basis][aria-pressed="true"]') || { dataset: { basis: '전체' } }).dataset.basis,
+      paid: r.querySelector('.st-pd') && r.querySelector('.st-pd').checked ? 'Y' : '' };
   }
   function refreshStay(r) { r.querySelector('.st-sum').textContent = staySum(stayOfRow(r)); }
   $('dlgForm').addEventListener('input', function (e) { var r = e.target.closest('.stayrow'); if (r) refreshStay(r); });
