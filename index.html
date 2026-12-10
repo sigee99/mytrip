@@ -234,7 +234,7 @@ html.spl,html.spl body{background:#00b4ec}
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 :root{--bg:#f2f7fc;--card:#fff;--ink:#14233a;--mut:#62728a;--line:#dce6f0;--acc:#1971c2;--acc2:#e3f0fc;--hot:#e8590c;--nav:#0f4475;--sky:#4dabf7;--sky2:#d0ebff}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior-y:none}
 body{margin:0;font:400 15px/1.5 'Pretendard Variable',Pretendard,-apple-system,'Malgun Gothic',sans-serif;letter-spacing:-.1px;background:var(--bg);color:var(--ink)}
 button,select,input,textarea{font-family:inherit}
 #app{display:grid;grid-template-columns:268px 1fr;height:100vh}
@@ -1490,6 +1490,10 @@ button,.btn,a,.it,.day,.prow,.dcr,.nomr,[data-act],[data-item]{touch-action:mani
 .btn:active,button:active{filter:brightness(.92)}.it:active,.prow:active,.dcr:active{background:#eaf2fb!important}.day:active{filter:brightness(.95)}
 body.saving .top::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,#baf915,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:svbar 1s linear infinite}
 .top{position:relative}@keyframes svbar{from{background-position:-50% 0}to{background-position:150% 0}}
+#ptr{position:fixed;left:50%;top:0;z-index:45;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#fff;color:#1c7ed6;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(16,60,110,.22);transform:translateY(-48px);opacity:0;pointer-events:none;font-size:20px;line-height:1}
+#ptr.anim{transition:transform .22s ease,opacity .22s ease}#ptr.ready i{color:#0b7285}#ptr i{display:block;font-style:normal;font-weight:700}
+#ptr.spin i{animation:ptrs .8s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
 #list.swl{animation:swl .22s ease-out}#list.swr{animation:swr .22s ease-out}#list.swb{animation:swb .25s ease-out}
 @keyframes swl{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}@keyframes swr{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
 @keyframes swb{0%,100%{transform:none}40%{transform:translateX(var(--bx,12px))}}
@@ -1902,6 +1906,43 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       days[nk].click();
       try { days[nk].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (x) {}
       anim(dx < 0 ? 'swl' : 'swr');
+    }, { passive: true });
+  })();
+
+  /* 폰: 화면 맨 위에서 아래로 끌어내리면 지금 화면 그대로 최신 내용 다시 받기 (크롬 자체 새로고침은 꺼 둠 → 첫 화면으로 안 감)
+   * 여행 일정 = 그 여행만, 메인·버킷 = 전체. 상세 바텀시트(끌면 닫힘)·입력창·지도·대화상자 위에서는 안 함 */
+  (function () {
+    var y0 = null, x0 = 0, pull = 0, busy = false, el = null, MAX = 90, GO = 62;
+    function ind() { if (!el) { el = document.createElement('div'); el.id = 'ptr'; el.innerHTML = '<i>↻</i>'; document.body.appendChild(el); } return el; }
+    function atTop(t) {
+      if ((document.scrollingElement || document.documentElement).scrollTop > 0) return false;
+      for (var n = t; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return false;
+      return true;
+    }
+    function show(p, cls) { var e = ind(); e.className = cls || ''; e.style.opacity = Math.min(1, p / GO); e.style.transform = 'translateY(' + (p - 40) + 'px)'; e.firstChild.style.transform = 'rotate(' + (p * 4) + 'deg)'; }
+    function hide() { var e = ind(); e.className = 'anim'; e.style.opacity = 0; e.style.transform = 'translateY(-48px)'; }
+    document.addEventListener('touchstart', function (e) {
+      y0 = null;
+      if (busy || !isPhone() || e.touches.length !== 1) return;
+      var t = e.target;
+      if (!t.closest || !t.closest('#main') || t.closest('#detail,input,select,textarea,.leaflet-container,iframe,[data-noswipe]')) return;
+      if (S.view === 'settings' || !atTop(t)) return;
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; pull = 0;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (y0 == null) return;
+      var dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+      if (pull === 0 && (dy < 8 || Math.abs(dx) * 1.5 > dy)) { if (dy < 0 || Math.abs(dx) > 12) y0 = null; return; }
+      pull = Math.min(MAX, dy * 0.5); show(pull, pull >= GO ? 'ready' : '');
+    }, { passive: true });
+    document.addEventListener('touchend', function () {
+      if (y0 == null) return; y0 = null;
+      if (pull < GO) { hide(); pull = 0; return; }
+      pull = 0; busy = true;
+      var e = ind(); e.firstChild.style.transform = ''; e.className = 'anim spin'; e.style.opacity = 1; e.style.transform = 'translateY(14px)';
+      var job = (S.view === 'trip' && S.trip) ? reloadPlan(S.sel) :
+        call('getAll').then(function (b) { S.today = b.today; S.offline = false; offBar(''); startWith(b); snapSave(); if (S.view === 'bucket') renderBucket(); }).catch(fail);
+      Promise.resolve(job).then(function () { busy = false; hide(); }, function () { busy = false; hide(); });
     }, { passive: true });
   })();
 
