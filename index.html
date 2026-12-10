@@ -24,8 +24,12 @@
 #splash{position:fixed;inset:0;z-index:10000;background:#00b4ec;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
 html.spl,html.spl body{background:#00b4ec}
-#splash .sp-w{font-size:48px;line-height:1;letter-spacing:-.02em}#splash .sp-my{font-weight:300}#splash b{font-weight:800}
-#splash .sp-c{position:absolute;bottom:max(48px,calc(env(safe-area-inset-bottom) + 40px));font-size:14px;font-weight:300;letter-spacing:.06em;opacity:0;animation:spc .7s .3s ease-out forwards}
+#splash .sp-w{font-size:55px;transform:translateY(8px);line-height:1;letter-spacing:-.02em}#splash .sp-my{font-weight:300}#splash b{font-weight:800}
+#splash .sp-w>*{display:inline-block;transform-origin:50% 70%;animation:spw .5s ease-in-out both}
+#splash .sp-w>:nth-child(1){animation-delay:.25s}#splash .sp-w>:nth-child(2){animation-delay:.33s}#splash .sp-w>:nth-child(3){animation-delay:.41s}
+#splash .sp-w>:nth-child(4){animation-delay:.49s}#splash .sp-w>:nth-child(5){animation-delay:.57s}#splash .sp-w>:nth-child(6){animation-delay:.65s}
+@keyframes spw{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+#splash .sp-c{position:absolute;bottom:max(48px,calc(env(safe-area-inset-bottom) + 40px));font-size:14px;font-weight:300;letter-spacing:.06em;opacity:0;animation:spc .7s .9s ease-out forwards}
 @keyframes spc{from{opacity:0;transform:translateY(6px)}to{opacity:.85;transform:none}}
 </style>
   <script>/* myTrip 앱판: 구글 Apps Script 화면 기능(google.script.*)을 흉내 내서 같은 App.html 을 그대로 씀
@@ -119,7 +123,7 @@ html.spl,html.spl body{background:#00b4ec}
       setTimeout(function () {
         var sp = document.getElementById('splash'); document.documentElement.classList.remove('spl');
         if (!sp) return; sp.classList.add('out'); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 400);
-      }, Math.max(0, 1400 - (Date.now() - t0)));
+      }, Math.max(0, 1900 - (Date.now() - t0)));
     });
   })();
   window.__APPPAN = true;   // 앱판 표시 (앱 안 카메라 등은 앱판에서만)
@@ -130,7 +134,7 @@ html.spl,html.spl body{background:#00b4ec}
 
 </head>
 <body>
-<div id="splash"><div class="sp-w"><span class="sp-my">my</span><b>Trip</b></div><div class="sp-c">created by jin</div></div>
+<div id="splash"><div class="sp-w"><span class="sp-my">m</span><span class="sp-my">y</span><b>T</b><b>r</b><b>i</b><b>p</b></div><div class="sp-c">created by jin</div></div>
 <div id="app">
   <header class="top">
     <button id="menuBtn" class="icon" aria-label="메뉴 열기">&#9776;</button>

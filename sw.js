@@ -1,7 +1,7 @@
 /* myTrip 앱판 서비스워커: 앱 화면 파일을 이 기기에 보관
  *  앱 화면(index.html): 인터넷이 되면 매번 새로 받아서 띄움(커밋하면 바로 반영). 4초 안에 안 오거나 오프라인이면 보관본
  *  나머지 파일(아이콘 등): 보관본을 바로 쓰고 뒤에서 새로 받아 둠 → 비행기 안에서도 열림 */
-var C = 'mytrip-fdab6eb9';
+var C = 'mytrip-30a09c9b';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {
