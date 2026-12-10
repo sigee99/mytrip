@@ -818,7 +818,8 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .dtl li .tm{width:42px;flex:none;color:var(--mut);font-variant-numeric:tabular-nums}
 .rech{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:6px 0 8px}
 .rech h3{margin:0}
-.recf{display:flex;gap:4px;flex-wrap:wrap}
+.recf{display:flex;gap:4px;flex-wrap:wrap}.recf[hidden]{display:none}
+.rech .recx{margin-left:auto;min-height:28px;height:28px;padding:0 12px;font-size:13px}
 .recf label{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:3px 9px 3px 6px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}
 .recf label:has(input:checked){border-color:#74c0fc;background:#e7f5ff;color:#1864ab}
 .recf input{margin:0;accent-color:#1c7ed6}
@@ -1870,7 +1871,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function closeLayer(l) {
     if (l.k === 'dlg') { if (!$('dlg').hidden) closeFormRaw(); }
     else if (l.k === 'sel') { if (S.sel) { S.sel = null; renderList(); renderDetail(); } }
-    else if (l.k === 'sum') { if (S.sum) { S.sum = false; $('detail').classList.remove('open'); } }
+    else if (l.k === 'sum') { if (S.sum) { S.sum = false; RECASK = {}; $('detail').classList.remove('open'); } }
     else if (l.k === 'view') { showView(l.d.prev || 'trip', true); }
     else if (l.k === 'lb') { lbClose(true); }
     else if (l.k === 'nm') { nmClose(true); }
@@ -1954,6 +1955,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (top && top.k === 'view' && top.d.prev === v) hpop('view');   // 버튼으로 직전 화면에 돌아가면 기록도 한 칸 되돌림
       else hpush('view', { prev: S.view });
     }
+    if (v !== S.view) RECASK = {};   // 다른 화면으로 가면 추천 접힘
     S.view = v;
     $('tripView').hidden = v !== 'trip';
     $('bucketView').hidden = v !== 'bucket';
@@ -4049,10 +4051,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   /* ---------- 날짜 요약 + 추천 장소 (일정을 고르지 않았을 때 오른쪽) ---------- */
   var REC = {};   // 날짜 → 위키 추천 목록
-  var RECASK = {};   // 날짜 → 추천 장소 보기를 누름
+  var RECASK = {}, RECDAY = '';   // 날짜 → 추천 장소 보기를 누름 (이번에 보는 동안만: 목록으로 돌아가거나 다른 날·다른 화면으로 가면 다시 접힘. 받아 둔 목록 REC 는 그대로라 다시 열면 바로 나옴)
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-recload]'); if (!b) return;
-    RECASK[b.dataset.recload] = 1; renderDetail();
+    var b = e.target.closest && e.target.closest('[data-recload]');
+    if (b) { RECASK[b.dataset.recload] = 1; renderDetail(); return; }
+    var x = e.target.closest && e.target.closest('[data-recclose]');
+    if (x) { delete RECASK[x.dataset.recclose]; renderDetail(); }
   });
   function normT(s) { return String(s || '').replace(/[\s·\-()（）]/g, '').toLowerCase(); }
   function dayPoints(date) {   // 추천 기준점: 그날 주일정 위치 (집 제외), 1.5km 안은 하나로, 최대 5곳
@@ -4113,7 +4117,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   /* 동선·일정 상세에서 돌아가기: PC 는 하루 요약으로, 폰은 목록(또는 열어 둔 하루 요약)으로 */
   function backBtn() { return '<button class="btn sub back" id="back">' + (isPhone() && !S.sum ? '← 일정으로' : '← 하루 요약') + '</button>'; }
   function renderDaySummary(box) {
-    if (isPhone() && !S.sum) { box.innerHTML = ''; box.classList.remove('open'); return; }   // 폰: 「하루 요약」을 눌렀을 때만 (보이지 않는 추천 호출 방지)
+    if (isPhone() && !S.sum) { RECASK = {}; box.innerHTML = ''; box.classList.remove('open'); return; }   // 폰: 「하루 요약」을 눌렀을 때만 (보이지 않는 추천 호출 방지). 닫으면 추천도 접힘
+    if (RECDAY !== S.day) { RECASK = {}; RECDAY = S.day; }   // 다른 날로 가면 추천 접힘
     var date = S.day, items = S.data.items.filter(function (i) { return dayOf(i) === date && i.status !== '취소'; });
     var mains = items.filter(function (i) { return !i.parent_id; });
     var done = items.filter(function (i) { return i.status === '완료'; }).length;
@@ -4128,11 +4133,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       '<ol class="dtl">' + mains.map(function (i) {
         return '<li data-item="' + esc(i.item_id) + '" class="' + (i.status === '완료' ? 'done' : '') + '"><span class="tm">' + esc(i.time || '—') + '</span>' + esc(i.title || (resolvePlace(i) || {}).name || '') + (i.status === '완료' ? '' : gd(ptOf(i))) + '</li>';
       }).join('') + '</ol>' +
-      '<div class="rech"><h3>추천 장소</h3><span class="recf" id="recf">' + recFilter() + '</span><span class="meta" id="recsrc"></span></div><div id="recs" class="recs">' +
+      '<div class="rech"><h3>추천 장소</h3><span class="recf" id="recf"' + (RECASK[date] ? '' : ' hidden') + '>' + recFilter() + '</span><span class="meta" id="recsrc"></span>' +
+      (RECASK[date] ? '<button type="button" class="btn sub recx" data-recclose="' + esc(date) + '">닫기</button>' : '') + '</div><div id="recs" class="recs">' +
       (dps.length ? '<div class="meta">주변 장소를 찾는 중…</div>' : '<div class="meta">위치가 있는 일정이 없어서 추천할 수 없습니다.</div>') + '</div>';
     box.innerHTML = h;
     box.classList.toggle('open', isPhone() && !!S.sum);
-    $('back').onclick = function () { S.sum = false; box.classList.remove('open'); hpop('sum'); };
+    $('back').onclick = function () { S.sum = false; RECASK = {}; box.classList.remove('open'); hpop('sum'); };
     gpsTick(true);
     // 날씨: 그날 마지막 장소(보통 숙소) 기준
     if (dps.length) {
@@ -4151,11 +4157,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       $('recs').innerHTML = recList(date, dps);
       fillThumbs(); fillInfo(); gpsTick(true);
     };
-    if (REC[date]) return draw();
     if (!RECASK[date]) {   // 하루 요약 추천은 누를 때만 (구글 검색·사진 비용 아끼기 — 일정 상세의 500m 추천은 그대로 자동)
       $('recs').innerHTML = '<button type="button" class="btn sub recload" data-recload="' + esc(date) + '">' + ico('pin') + '추천 장소 보기 <small>(일정 장소 주변 2km)</small></button>';
       return;
     }
+    if (REC[date]) return draw();
     $('recs').innerHTML = '<div class="meta">주변 장소를 찾는 중…</div>';
     var tops = (ST.data && ST.data.codes.bucket_topic) || ['명소', '음식', '쇼핑'];
     call('getRecs', dps.slice(0, 3).map(function (p) { return { lat: p.lat, lng: p.lng }; }), tops).then(function (l) { REC[date] = l; draw(); })
