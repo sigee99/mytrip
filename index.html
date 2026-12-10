@@ -1968,6 +1968,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (pull < GO) { hide(); pull = 0; return; }
       pull = 0; busy = true; WXF = Date.now();   // 날씨도 새로 받기
       var e = ind(); e.firstChild.style.transform = ''; e.className = 'anim spin'; e.style.opacity = 1; e.style.transform = 'translateY(14px)';
+      if (S.view === 'trip') { PB.done = {}; PB.trip = null; }   // 위 사진 띠도 새로 확인
       var job = (S.view === 'trip' && S.trip) ? reloadPlan(S.sel) :
         (S.view === 'home' ? (function () { var hb = $('hpic'); if (hb && hb.dataset.trip) HPFRESH[hb.dataset.trip] = 1; })() : 0,
         call('getAll')).then(function (b) { S.today = b.today; S.offline = false; offBar(''); startWith(b); snapSave(); if (S.view === 'bucket') renderBucket(); }).catch(fail);
@@ -2137,22 +2138,33 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function photoBand() {   // 선택한 날의 일정 장소 기준 (그날 사진이 없으면 여행 전체 장소)
     if (APHONE) return;   // 안드로이드폰은 상단 사진 띠를 쓰지 않음 (사진 요청도 안 함)
+    // 메인 큰 사진과 같은 방식: 여행·날짜별 사진 목록을 기기에 저장해 두고 바로 표시 → 앱을 켠 뒤 그 날짜를 처음 볼 때 뒤에서 한 번만 새로 받음 (바뀐 경우에만 다시 그림)
     var t = S.data.trip, day = S.day || '', key = String(t.trip_id) + ':' + day, box = $('pband');
     if (PB.trip === key) return;
-    PB.trip = key;
-    if (PB.cache[key]) return fillBand(box, 't' + key, PB.cache[key]);
-    box.innerHTML = PBPH;
+    PB.trip = key; PB.done = PB.done || {};
+    var lk = function (k) { return 'myTrip.pb:' + k; };
+    if (!PB.cache[key]) { var sv = lsGet(lk(key)); if (sv && sv.length) PB.cache[key] = sv; }
+    var shown = '';
+    if (PB.cache[key] && PB.cache[key].length) { fillBand(box, 't' + key, PB.cache[key], true); shown = JSON.stringify(PB.cache[key].slice(0, 4)); }
+    else box.innerHTML = PBPH;
+    if (PB.done[key]) return;
+    PB.done[key] = 1;
     var d = S.data;
-    var put = function (l) { PB.cache[key] = l || []; if (PB.trip === key) fillBand(box, 't' + key, PB.cache[key], true); };
+    var put = function (l) {
+      if (l && l.length) { PB.cache[key] = l; lsSet(lk(key), l); }
+      if (PB.trip === key && PB.cache[key] && JSON.stringify(PB.cache[key].slice(0, 4)) !== shown) fillBand(box, 't' + key, PB.cache[key], true);
+    };
     var whole = function () {
       var ak = String(t.trip_id) + ':*';
-      if (PB.cache[ak]) return put(PB.cache[ak]);
-      return call('getBandPhotos', bandReq(d)).then(function (l) { PB.cache[ak] = l || []; put(l); });
+      if (!PB.cache[ak]) { var sa = lsGet(lk(ak)); if (sa && sa.length) PB.cache[ak] = sa; }
+      if (PB.cache[ak] && PB.done[ak]) return put(PB.cache[ak]);
+      PB.done[ak] = 1;
+      return call('getBandPhotos', bandReq(d)).then(function (l) { if (l && l.length) { PB.cache[ak] = l; lsSet(lk(ak), l); } put(PB.cache[ak] || []); });
     };
     call('getBandPhotos', bandReq(d, day)).then(function (l) {
       if (l && l.length) return put(l);
       return whole();
-    }).catch(function () {});
+    }).catch(function () { delete PB.done[key]; });
   }
   /* 버킷리스트 위 사진: 지금 주제에 등록된 장소들 중 무작위 네 곳을 골라 사진을 찾고 두 장 표시 (주제를 바꿀 때마다 새로)
      사진: 위키백과 → 구글 장소 사진 → 근처 위키미디어 순 */
