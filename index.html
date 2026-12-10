@@ -1947,7 +1947,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       pull = 0; busy = true; WXF = Date.now();   // 날씨도 새로 받기
       var e = ind(); e.firstChild.style.transform = ''; e.className = 'anim spin'; e.style.opacity = 1; e.style.transform = 'translateY(14px)';
       var job = (S.view === 'trip' && S.trip) ? reloadPlan(S.sel) :
-        call('getAll').then(function (b) { S.today = b.today; S.offline = false; offBar(''); startWith(b); snapSave(); if (S.view === 'bucket') renderBucket(); }).catch(fail);
+        (S.view === 'home' ? (function () { var hb = $('hpic'); if (hb && hb.dataset.trip) HPFRESH[hb.dataset.trip] = 1; })() : 0,
+        call('getAll')).then(function (b) { S.today = b.today; S.offline = false; offBar(''); startWith(b); snapSave(); if (S.view === 'bucket') renderBucket(); }).catch(fail);
       Promise.resolve(job).then(function () { busy = false; hide(); }, function () { busy = false; hide(); });
     }, { passive: true });
   })();
@@ -2237,7 +2238,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var st = tripState(t), pl = S.plans[String(t.trip_id)], key = String(t.trip_id);
     var n = String(t.member_ids || '').split(',').filter(Boolean).length;
     var city = String(t.title || '').replace(/\s*(여행|가족|겨울|여름|봄|가을|\d+박\d+일).*$/, '').trim();
-    var h = '<div class="hpic" id="hpic" data-trip="' + esc(t.trip_id) + '"></div>' +
+    var hp = HPICK[key] || (!HPFRESH[key] && lsGet('myTrip.hpick:' + key));   // 마지막에 보던 사진을 처음부터 그려 둠 (다시 그려도 깜빡이지 않게)
+    var h = (hp && hp.u ? '<div class="hpic on" id="hpic" data-trip="' + esc(t.trip_id) + '" style="background-image:url(&quot;' + esc(hp.u.replace(/"/g, '%22')) + '&quot;)"><span>' + esc(hp.t || '') + '</span></div>'
+        : '<div class="hpic" id="hpic" data-trip="' + esc(t.trip_id) + '"></div>') +
       '<div class="hnext" data-trip="' + esc(t.trip_id) + '">' +
       '<div class="hlab">' + (cur ? '지금 여행 중' : '다가오는 여행') + '</div>' +
       '<div class="hnd">' + esc(cur ? (dayDiff(t.start_date, S.today) + 1) + '일차' : st.l) + '</div>' +
@@ -2247,23 +2250,28 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     setTimeout(function () { homePic(t, pl); homeCity(city); }, 0);
     return h;
   }
-  /* 왼쪽 큰 사진: 그 여행 사진 목록에서 접속할 때마다 무작위 한 장 (열리는 것만) */
+  /* 왼쪽 큰 사진: 마지막에 보던 사진을 폰에 저장해 두고 계속 보여 줌. 끌어내려 새로고침하면 받아 둔 목록에서 다른 사진으로 (미리 받아 둔 뒤 바꿔서 깜빡임 없음) */
   // 빠르게: ① 이번 접속에 고른 사진은 다시 그려도 그대로 ② 사진 목록은 폰·PC에 보관(다음 접속 때 바로 표시, 뒤에서 새로 받음)
   //         ③ 같은 요청이 진행 중이면 다시 부르지 않음
-  var HPICK = {}, HPEND = {};
+  var HPICK = {}, HPEND = {}, HPFRESH = {};
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function homePic(t, pl) {
     var key = String(t.trip_id), box = $('hpic'); if (!box) return;
     var paint = function (p) { var b = $('hpic'); if (!b) return; b.style.backgroundImage = 'url("' + p.u.replace(/"/g, '%22') + '")'; b.innerHTML = '<span>' + esc(p.t) + '</span>'; b.classList.add('on'); };
-    if (HPICK[key]) return paint(HPICK[key]);
+    var cur = HPICK[key] || lsGet('myTrip.hpick:' + key);
+    if (cur && cur.u && !HPFRESH[key]) { HPICK[key] = cur; paint(cur); }
     var show = function (list) {
-      if (HPICK[key]) return paint(HPICK[key]);
-      var pool = (list || []).slice().sort(function () { return Math.random() - 0.5; });
+      if (HPICK[key] && !HPFRESH[key]) return paint(HPICK[key]);
+      var pool = (list || []).filter(function (p) { return !cur || p.u !== cur.u; }).sort(function () { return Math.random() - 0.5; });
+      if (!pool.length) { delete HPFRESH[key]; if (cur && cur.u) { HPICK[key] = cur; paint(cur); } return; }
       var tryOne = function () {
-        var p = pool.shift(); if (!p) return;
+        var p = pool.shift(); if (!p) { delete HPFRESH[key]; return; }
         var im = new Image();
-        im.onload = function () { if (!HPICK[key]) HPICK[key] = p; paint(HPICK[key]); };
+        im.onload = function () {
+          if (!HPICK[key] || HPFRESH[key]) { HPICK[key] = p; lsSet('myTrip.hpick:' + key, p); delete HPFRESH[key]; }
+          paint(HPICK[key]);
+        };
         im.onerror = tryOne; im.src = p.u;
       };
       tryOne();
