@@ -126,10 +126,10 @@ html.spl,html.spl body{background:#00b4ec}
       }, Math.max(0, 1900 - (Date.now() - t0)));
     });
   })();
-  /* PC 앱: 맨 위 타이틀바를 짙은 남색으로 (폰은 상태 표시줄이라 하늘색 그대로) */
+  /* PC 앱: 맨 위 타이틀바를 연한 회청색으로 (폰은 상태 표시줄이라 하늘색 그대로) */
   try {
     if (matchMedia('(min-width:901px) and (hover:hover) and (pointer:fine)').matches) {
-      var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute('content', '#083b70');
+      var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute('content', '#dde3e9');
     }
   } catch (e) {}
   window.__APPPAN = true;   // 앱판 표시 (앱 안 카메라 등은 앱판에서만)
