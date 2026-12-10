@@ -294,6 +294,7 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:600px){
   .frow{flex-wrap:wrap;column-gap:8px;row-gap:0}
   .frow>.fld{flex:1 1 calc(50% - 8px)!important}
+  .frow.fr-c>.fld{flex:1 1 0!important}   /* 구분·이동수단·식사는 폰에서도 한 줄 */
   .costrow{grid-template-columns:minmax(0,1fr) 72px minmax(0,1.2fr) 32px}
 }
 .frow>.fld{flex:1 1 0;min-width:0}
@@ -2504,7 +2505,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   var INL_CODES = { event: 'plan_event', kind: 'plan_kind', transport: 'transport', meal: 'meal' };
   function startInline(cell, item, f) {
     if (cell.querySelector('.inl') || snapGuard()) return;
-    var cur = f === 'detail' ? item.detail : item[f];
+    var cur = f === 'detail' ? [item.detail, item.note].filter(Boolean).join(' · ') : item[f];   // 비고(예전 note 포함)
     var ed;
     if (INL_CODES[f]) {
       var list = ((ST.data && ST.data.codes[INL_CODES[f]]) || []);
@@ -2522,6 +2523,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var o = { item_id: item.item_id, trip_id: S.trip };
       o[f] = v;
       item[f] = o[f];
+      if (f === 'detail' && item.note) { o.note = ''; item.note = ''; }   // 예전 비고는 detail 로 합침
       renderList(); renderDetail();
       call('savePlanItemLoad', o).then(function (r) { toast('저장했습니다'); ST.stale = true; applyPlan(r.plan, String(item.item_id)); })
         .catch(function (e) { toast('저장 실패: ' + (e.message || e)); reloadPlan(); });
@@ -4701,8 +4703,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       { k: '_gubun', l: '구분', type: 'select', src: 'gubun', row: 'c' },   // 화면에선 하나, 시트에는 event + kind 로 나눠 저장
       { k: 'transport', l: '이동수단', type: 'select', code: 'transport', row: 'c' },
       { k: 'meal', l: '식사', type: 'select', code: 'meal', row: 'c' },
-      { k: 'detail', l: '상세', ph: '예: 메이테츠 특급', row: 'd', w: 1.6 },
-      { k: 'note', l: '비고', row: 'd', w: 1 },
+      { k: 'detail', l: '비고', ph: '예: 메이테츠 특급 · 12번 출구' },   // 상세·비고를 하나로 (시트는 detail 칸, 예전 note 는 열 때 합침)
       { k: 'seq', type: 'hidden' },
       { k: 'event', type: 'hidden' },
       { k: 'kind', type: 'hidden' },
@@ -5197,12 +5198,13 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (id && !rec) return;
     var h = '<h2>' + F.title + (rec ? ' 수정' : ' 추가') + '</h2>', curRow = '';
     F.fields.forEach(function (f) {
-      if ((f.row || '') !== curRow) { if (curRow) h += '</div>'; curRow = f.row || ''; if (curRow) h += '<div class="frow">'; }
+      if ((f.row || '') !== curRow) { if (curRow) h += '</div>'; curRow = f.row || ''; if (curRow) h += '<div class="frow fr-' + curRow + '">'; }
       var fdef = typeof f.def === 'function' ? f.def() : f.def;
       var v = rec ? rec[f.k] : (f.k in preset ? preset[f.k] : (f.k === 'date' ? S.today : (fdef || '')));
       if (tab === 'places' && f.k === 'category' && (!v || v === '출발지' || v === '숙소')) v = '거점';
       if (f.k === '_level') v = (rec ? rec.parent_id : preset.parent_id) ? '하부일정' : '주일정';
       if (f.k === '_gubun') v = rec ? gubunOf(rec) : (preset.event || preset.kind ? gubunOf(preset) : '');
+      if (tab === 'plan_items' && f.k === 'detail' && rec && rec.note) v = [rec.detail, rec.note].filter(Boolean).join(' · ');   // 예전 비고 합치기
       if (rec && (v === '' || v == null) && fdef) v = fdef;   // 기존 항목도 빈 칸이면 기본값(예: KRW)
       var name = 'f_' + f.k, ctl;
       if (f.type === 'multi') {
@@ -5787,6 +5789,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         }
       } else obj.parent_id = '';
       delete obj._level; delete obj._gubun;
+      var oldIt = obj.item_id && itemById(obj.item_id); if (oldIt && oldIt.note) obj.note = '';   // 비고는 detail 로 합쳤으니 예전 칸은 비움
     }
     if (err) { $('formErr').textContent = err; return; }
     busy(true);
