@@ -968,6 +968,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .day .dn1{font-weight:700}
 .dwx{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-variant-numeric:tabular-nums;opacity:.9}
 .dwx:empty{display:none}
+.days.haswx .dwx,.days.haswx .dwx:empty{display:inline-flex;min-height:18px}   /* 날씨가 올 날짜가 있으면 칸을 미리 잡아 둠 (불러온 뒤 버튼 높이가 바뀌지 않게) */
 .dwx .ic{width:16px;height:16px}
 .day.on .dwx span{color:#fff!important}
 /* 타임라인: 지도 번호를 세로선으로 잇기, 종류별 색 */
@@ -1061,7 +1062,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
   .hero{min-height:118px;border-radius:18px;padding:14px 16px}
   .hmeta{font-size:12.5px}
   #tripHead .hero h1{font-size:24px}
-  .days{padding:8px 12px}
+  .days{padding:8px 12px 4px}
   .day{flex-direction:column;gap:0;padding:6px 12px;line-height:1.25;border-radius:14px;min-width:64px}
   .day .dn1{font-size:11px;font-weight:600;opacity:.75}
   .day .dn2{font-size:13.5px;font-weight:700}
@@ -1079,7 +1080,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
   .fab[hidden],#tripView[hidden] .fab{display:none}
   .fab:active{transform:scale(.94)}
   /* 하루 요약 버튼 */
-  .sumbtn{display:flex;align-items:center;gap:8px;width:calc(100% - 28px);margin:8px 14px 6px;padding:11px 14px;border:1px solid #cfe2f3;border-radius:14px;background:#f3f9ff;color:#1864ab;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .sumbtn{display:flex;align-items:center;gap:8px;width:calc(100% - 28px);margin:4px 14px 6px;padding:7px 14px;border:1px solid #cfe2f3;border-radius:14px;background:#f3f9ff;color:#1864ab;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
   .sumbtn span{margin-left:auto;font-size:18px;opacity:.6}
   .nextcard{margin:10px 12px 4px}
   /* 상세 = 바텀시트 */
@@ -2610,6 +2611,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   /* 날짜 버튼에 그날 날씨 (예보 범위 16일 안만, 그날 마지막 장소 기준) */
   function dayWx(dates) {
+    var dz = $('days');   // 날씨가 올 날짜가 하나라도 있으면 모든 날짜 버튼에 날씨 줄 자리를 미리 잡음
+    if (dz) dz.classList.toggle('haswx', dates.some(function (d) { return (S.today ? dayDiff(S.today, d) : 99) <= 15 && dayPoints(d).length; }));
     dates.forEach(function (d) {
       var gap = S.today ? dayDiff(S.today, d) : 99;
       if (gap > 15) return;   // 지난 날짜는 실제 기록, 16일 이후는 예보 없음
