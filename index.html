@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>myTrip</title>
-  <meta name="theme-color" content="#0b4f93">
+  <meta name="theme-color" content="#00b4ec">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1783,9 +1783,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function showView(v, fromHist) {
     if (LB && LB.open) lbClose();   // 다른 화면으로 가면 사진 닫기
     if (NM && NM.open) nmClose();
-    if (!fromHist) {
-      if (v !== 'trip' && S.view === 'trip') hpush('view', { prev: 'trip' });
-      else if (v === 'trip' && S.view !== 'trip') hpop('view');
+    if (!fromHist && v !== S.view && S.view) {   // 화면을 바꿀 때마다 기록 → 폰 뒤로가기 = 직전 화면 (메인 → 여행 → 버킷 …)
+      var top = HL[HL.length - 1];
+      if (top && top.k === 'view' && top.d.prev === v) hpop('view');   // 버튼으로 직전 화면에 돌아가면 기록도 한 칸 되돌림
+      else hpush('view', { prev: S.view });
     }
     S.view = v;
     $('tripView').hidden = v !== 'trip';
