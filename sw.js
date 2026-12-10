@@ -10,6 +10,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;   // 구글·지도 등 바깥 요청은 그대로
+  if (/manifest\.webmanifest$/.test(u.pathname)) { e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(function () { return caches.match(e.request, { ignoreSearch: true }); })); return; }   // 앱 설정(색 등)은 항상 최신으로
   var page = e.request.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname);
   if (page) {
     e.respondWith(caches.open(C).then(function (c) {
