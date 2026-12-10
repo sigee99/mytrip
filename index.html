@@ -425,6 +425,11 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 #lb .lbimg{max-width:92vw;max-height:84vh;display:flex;align-items:center;justify-content:center}
 #lb .lbimg img{max-width:92vw;max-height:84vh;object-fit:contain;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #lb .lbimg .meta{color:#dee2e6}
+#lb .lbimg img{cursor:zoom-in}
+#lb.zm .lbimg{position:absolute;inset:0;max-width:none;max-height:none;display:block;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;text-align:center}
+#lb.zm .lbimg img{max-width:none;max-height:none;width:100%;height:auto;border-radius:0;box-shadow:none;cursor:zoom-out;display:block;margin:0 auto}
+@media (min-width:901px){#lb.zm .lbimg img{width:min(100%,1100px)}}   /* PC: 너무 넓은 화면은 읽기 좋은 폭으로 */
+#lb.zm .lbp,#lb.zm .lbn{display:none}#lb.zm .lbx{z-index:2}#lb.zm .lbc{display:none}
 #lb .lbx{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;cursor:pointer}
 #lb .lbp,#lb .lbn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:34px;cursor:pointer;border-radius:8px}
 #lb .lbp{left:10px}#lb .lbn{right:10px}#lb.one .lbp,#lb.one .lbn{display:none}
@@ -3565,9 +3570,29 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         if (e.target.closest('[data-lb-x]') || e.target === m) { lbClose(); return; }
         var g = e.target.closest('[data-lb-go]'); if (g) lbGo(Number(g.dataset.lbGo));
       });
-      var x0 = null;
-      m.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
-      m.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) lbGo(dx < 0 ? 1 : -1); }, { passive: true });
+      var x0 = null, pz = null;
+      // 사진을 누르면 폭에 꽉 차게 확대(스크롤로 읽기) ↔ 전체 보기. 폰은 두 손가락으로 벌려 확대
+      m.querySelector('.lbimg').addEventListener('click', function (e) { if (e.target.tagName === 'IMG') lbZoom(!m.classList.contains('zm')); });
+      m.addEventListener('touchstart', function (e) {
+        if (e.touches.length === 2) {
+          var im = m.querySelector('.lbimg img'); if (!im) return;
+          if (!m.classList.contains('zm')) lbZoom(true);
+          var a = e.touches[0], b = e.touches[1];
+          pz = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), w: im.offsetWidth }; x0 = null; return;
+        }
+        x0 = m.classList.contains('zm') ? null : e.touches[0].clientX;   // 확대 중에는 좌우로 밀어도 다음 사진으로 안 넘어감
+      }, { passive: true });
+      m.addEventListener('touchmove', function (e) {
+        if (!pz || e.touches.length !== 2) return;
+        e.preventDefault();
+        var a = e.touches[0], b = e.touches[1], im = m.querySelector('.lbimg img'), box = m.querySelector('.lbimg'); if (!im) return;
+        var nw = Math.max(box.clientWidth, Math.min(box.clientWidth * 4, pz.w * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pz.d));
+        im.style.width = nw + 'px';
+      }, { passive: false });
+      m.addEventListener('touchend', function (e) {
+        if (pz) { if (e.touches.length < 2) pz = null; return; }
+        if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) lbGo(dx < 0 ? 1 : -1);
+      }, { passive: true });
     }
     m.hidden = false;
     hpush('lb');   // 폰 뒤로가기 → 사진만 닫힘
@@ -3588,10 +3613,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       call('getPhotoWeb', fid).then(function (u) { PHW[fid] = u; var c = l[LB.i]; if (LB.open && c && c.file_id === fid) lbDraw(); }).catch(function () {});
     }
   }
-  function lbGo(d) { LB.i += d; lbDraw(); }
+  function lbGo(d) { LB.i += d; lbZoom(false); lbDraw(); }
+  function lbZoom(on) {
+    var m = $('lb'); if (!m) return;
+    m.classList.toggle('zm', !!on);
+    var im = m.querySelector('.lbimg img'); if (im) im.style.width = '';
+    var b = m.querySelector('.lbimg'); if (b) { b.scrollTop = 0; b.scrollLeft = 0; }
+  }
   function lbClose(fromPop) {
     if (!LB.open) return;
-    LB.open = false; var m = $('lb'); if (m) m.hidden = true;
+    LB.open = false; var m = $('lb'); if (m) { m.hidden = true; lbZoom(false); }
     if (!fromPop) hpop('lb');
   }
   document.addEventListener('keydown', function (e) {
@@ -3982,13 +4013,15 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       .catch(function (e) { var g = $('phgrid'); if (g) g.innerHTML = '<div class="err">사진을 불러오지 못했습니다: ' + esc(e.message || e) + '</div>'; });
   }
   /* 사진 줄이기: 긴 변 max px, JPEG (휴대폰 원본 4000px·5MB → 1600px·약 300KB) */
-  function shrink(file, max, q, minSide) {
+  function shrink(file, max, q, minSide, doc) {
     return new Promise(function (ok, bad) {
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
-        var w = img.naturalWidth, h = img.naturalHeight;
+        var w = img.naturalWidth, h = img.naturalHeight, lo = Math.max(w, h), sh = Math.min(w, h);
         // minSide 가 있으면 짧은 변 기준 (세로로 긴 캡처도 미리보기가 선명하게), 긴 변은 max 까지
-        var r = minSide ? Math.min(1, minSide / Math.min(w, h), max / Math.max(w, h)) : Math.min(1, max / Math.max(w, h));
+        var r = minSide ? Math.min(1, minSide / sh, max / lo) : Math.min(1, max / lo);
+        // doc: 세로·가로로 긴 캡처(예약 화면·문서)는 글씨가 읽히게 짧은 변 1200px 이상 (긴 변 최대 3200px)
+        if (doc && lo / sh >= 1.6) { r = Math.min(1, Math.max(r, 1200 / sh), 3200 / lo); q = Math.max(q, 0.85); }
         var c = document.createElement('canvas'); c.width = Math.round(w * r); c.height = Math.round(h * r);
         var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
         g.drawImage(img, 0, 0, c.width, c.height);
@@ -4017,7 +4050,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var f = files[k], slot = { pending: true, taken_at: stamp(f.lastModified || Date.now()) };
       PH[id].push(slot); refreshPhotos(id);
       toast('사진 올리는 중 ' + (k + 1) + '/' + n);
-      Promise.all([shrink(f, 1600, 0.82), shrink(f, 1000, 0.75, 420)]).then(function (r) {
+      Promise.all([shrink(f, 1600, 0.82, 0, true), shrink(f, 1000, 0.75, 420)]).then(function (r) {
         slot.thumb = r[1];
         refreshPhotos(id);
         return call('uploadPhoto', { trip_id: stTrip || S.trip, item_id: id, web: r[0], thumb: r[1], name: f.name, taken_at: slot.taken_at });
