@@ -1,7 +1,7 @@
 /* myTrip 앱판 서비스워커: 앱 화면 파일을 이 기기에 보관
  *  화면(같은 주소의 파일)은 보관본을 바로 보여 주고(빠른 시작), 뒤에서 새 파일을 받아 두었다가 다음 실행 때 적용.
  *  보관본이 없을 때(처음)만 인터넷에서 받음 → 비행기 안에서도 열림 */
-var C = 'mytrip-36522b25';
+var C = 'mytrip-7e92987a';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {

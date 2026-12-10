@@ -1487,6 +1487,12 @@ body.saving .top::after{content:'';position:absolute;left:0;right:0;bottom:0;hei
 @keyframes swl{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}@keyframes swr{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
 @keyframes swb{0%,100%{transform:none}40%{transform:translateX(var(--bx,12px))}}
 @media (prefers-reduced-motion:reduce){#list.swl,#list.swr,#list.swb{animation:none}}
+@media (max-width:900px){   /* 하루 요약 머리: 날짜 · 동선 · 날씨를 한 줄로 */
+  .dhd.sumhd{flex-wrap:nowrap;gap:6px}.dhd.sumhd h2{flex:none;white-space:nowrap;margin-right:auto}
+  .dhd.sumhd .droute{flex:none;height:28px;min-height:28px;padding:0 8px;gap:4px;font-size:13px;box-sizing:border-box}
+  .dhd.sumhd .wx{flex:0 1 auto;min-width:0;gap:4px;height:28px;min-height:28px;padding:0 8px 0 6px;font-size:12px;overflow:hidden;box-sizing:border-box}   /* 동선 버튼과 날씨 칸 높이 같게 */
+  .dhd.sumhd .wx .wxs{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dhd.sumhd .wx .wxi svg,.dhd.sumhd .wx .wxi .ic{width:18px;height:18px}.dhd.sumhd .droute .ic{width:14px;height:14px}
+}
 .minibd{padding:14px 18px;overflow-y:auto}.minibd .costrow{margin-bottom:6px}
 .minibd .costrow input,.minibd .costrow select{font-size:14px;padding:6px;border:1px solid #cfd5de;min-width:0;width:100%;background:#fff}
 .minibd .phadd{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;cursor:pointer}
@@ -4067,7 +4073,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var byC = {}, ord = [];
     items.forEach(function (i) { costsOf(i).forEach(function (c) { if (c.amount === '') return; var u = c.currency || 'KRW'; if (!(u in byC)) { byC[u] = 0; ord.push(u); } byC[u] += num(c.amount); }); });
     var dps = dayPoints(date);
-    var h = '<button class="btn sub back sumback" id="back">← 일정으로</button><div class="dhd"><h2>' + esc(dlabel(date)) + '</h2><button class="btn sub droute" data-act="route">' + ico('move') + '동선 보기</button><span class="wx" id="wx"></span></div><div class="wxh" id="wxh" hidden></div>' +
+    var h = '<button class="btn sub back sumback" id="back">← 일정으로</button><div class="dhd sumhd"><h2>' + esc(dlabel(date)) + '</h2><button class="btn sub droute" data-act="route">' + ico('move') + (isPhone() ? '동선' : '동선 보기') + '</button><span class="wx" id="wx"></span></div><div class="wxh" id="wxh" hidden></div>' +
       '<div class="dsum"><span><b>' + mains.length + '</b>곳 · 하부 ' + (items.length - mains.length) + '</span><span>완료 <b>' + done + '</b>/' + items.length + '</span>' +
       (km ? '<span>이동 <b>' + kmText(km) + '</b> (직선)</span>' : '') +
       (ord.length ? '<span>비용 <b>' + ord.map(function (u) { return esc(money(byC[u], u)); }).join(' + ') + '</b></span>' : '') + '</div>' +
