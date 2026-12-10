@@ -317,12 +317,13 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 .tsel b{font-weight:400;color:var(--mut)}
 .dlgbox .tsel select{padding-left:6px;padding-right:2px}
 .frow{display:flex;gap:10px}
+.dlgbox input.ro{background:#f1f4f8;color:#495057;pointer-events:none}
 .fhd{display:flex;align-items:center;gap:10px;margin:0 0 14px}.dlgbox .fhd h2{margin:0 auto 0 0}
 .fhd .fhsel{width:auto;min-width:84px;height:34px;padding:0 8px;font-size:14px;font-weight:600}
 @media (max-width:600px){
   .frow{flex-wrap:wrap;column-gap:8px;row-gap:0}
   .frow>.fld{flex:1 1 calc(50% - 8px)!important}
-  .frow.fr-c>.fld,.frow.fr-t>.fld{flex:1 1 0!important}   /* 구분·이동수단·식사, 여행의 주제·계절·예산은 폰에서도 한 줄 */
+  .frow.fr-c>.fld,.frow.fr-t>.fld,.frow.fr-d>.fld{flex:1 1 0!important}   /* 구분·이동수단·식사, 여행의 주제·계절·예산은 폰에서도 한 줄 */
   .costrow{grid-template-columns:minmax(0,1fr) 72px minmax(0,1.2fr) 32px}
 }
 .frow>.fld{flex:1 1 0;min-width:0}
@@ -5063,11 +5064,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       { k: 'title', l: '제목', req: 1, ph: '예: 2612 겨울 나고야' },
       { k: 'status', l: '상태', type: 'select', opts: ['계획', '완료', '취소'], def: '계획', req: 1, head: 1 },   // 제목(여행 수정) 옆에 작게
       { k: 'theme', l: '주제', type: 'select', code: 'trip_theme', req: 1, def: '가족', row: 't' },
-      { k: 'season', l: '계절', type: 'select', opts: ['봄', '여름', '가을', '겨울'], row: 't' },
+      { k: 'season', l: '계절', ro: 1, ph: '자동', row: 't' },   // 시작일의 달로 자동 (3·4 봄, 5~8 여름, 9~11 가을, 12~2 겨울)
       { k: 'budget_krw', l: '예산(원)', type: 'number', row: 't', w: 1.3 },
-      { k: 'start_date', l: '시작일', type: 'date', req: 1, row: 'b', w: 1.45 },
-      { k: 'end_date', l: '종료일', type: 'date', req: 1, row: 'b', w: 1.45 },
-      { k: 'duration', l: '기간 표시', ph: '자동', row: 'b', w: 1 },
+      { k: 'start_date', l: '시작일', type: 'date', req: 1, row: 'd', w: 1.45 },
+      { k: 'end_date', l: '종료일', type: 'date', req: 1, row: 'd', w: 1.45 },
+      { k: 'duration', l: '기간', ro: 1, ph: '자동', row: 'd', w: 0.75 },   // 시작일·종료일로 자동 (고칠 수 없음)
       { k: 'member_ids', l: '동행자', type: 'multi' },
       { k: 'depart_place_id', l: '출발지', type: 'select', src: 'departs' },
       { k: '_stays', l: '숙박지', type: 'stays' },
@@ -5655,7 +5656,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         var type = f.type === 'date' ? 'date' : f.type === 'time' ? 'time' : 'text';   // 금액(number)은 쉼표 넣으려고 text
         ctl = '<input id="' + name + '" name="' + f.k + '" type="' + type + '" value="' + esc(f.type === 'number' ? fmtAmt(v) : v) + '"' + (f.type === 'number' ? ' class="amt"' : '') +
           (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + (f.max ? ' maxlength="' + f.max + '"' : '') +
-          (f.mode ? ' inputmode="' + f.mode + '"' : '') + (f.type === 'number' ? ' inputmode="decimal"' : '') +
+          (f.mode ? ' inputmode="' + f.mode + '"' : '') + (f.type === 'number' ? ' inputmode="decimal"' : '') + (f.ro ? ' readonly tabindex="-1" class="ro"' : '') +
           (f.list ? ' list="dl_' + f.k + '"' : '') + ' autocomplete="off">' +
           (f.list ? '<datalist id="dl_' + f.k + '">' + f.list.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' : '');
         if (f.map) ctl = '<div class="addrrow">' + ctl + '<button type="button" class="mapbtn" data-map title="지도에서 선택" aria-label="지도에서 선택">' +
@@ -5693,6 +5694,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     form.dataset.preset = JSON.stringify(preset);
     if ($('dlg').hidden) hpush('dlg');
     $('dlg').hidden = false;
+    if (tab === 'trips') tripAuto();
     var first = form.querySelector('input:not([type=hidden]),select:not(.fhsel),textarea'); if (first) first.focus();   // 제목 줄의 상태 칸은 건너뜀
     tripReqMark();
     if (tab === 'preps') prepAttInit(rec ? String(rec.prep_id) : '');
@@ -5872,7 +5874,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function refreshStay(r) { r.querySelector('.st-sum').textContent = staySum(stayOfRow(r)); }
   $('dlgForm').addEventListener('input', function (e) { var r = e.target.closest('.stayrow'); if (r) refreshStay(r); });
-  $('dlgForm').addEventListener('change', function (e) { var r = e.target.closest('.stayrow'); if (r) refreshStay(r); tripReqMark(); });
+  $('dlgForm').addEventListener('change', function (e) { var r = e.target.closest('.stayrow'); if (r) refreshStay(r); tripReqMark(); tripAuto(); });
+  $('dlgForm').addEventListener('input', function (e) { if (e.target.id === 'f_start_date' || e.target.id === 'f_end_date') tripAuto(); });
+  /* 여행 수정: 시작일·종료일로 기간(4박5일)과 계절을 자동으로 채움 */
+  function seasonOf(d) { var m = Number(String(d).slice(5, 7)); return !m ? '' : m >= 3 && m <= 4 ? '봄' : m >= 5 && m <= 8 ? '여름' : m >= 9 && m <= 11 ? '가을' : '겨울'; }
+  function tripAuto() {
+    var a = $('f_start_date'), b = $('f_end_date'), du = $('f_duration'), se = $('f_season'); if (!a || !b || !du) return;
+    var t = { start_date: a.value, end_date: b.value };
+    du.value = hasDates(t) && t.end_date >= t.start_date ? stayText(t) : '';
+    if (se && a.value) se.value = seasonOf(a.value);   // 날짜 없는 계획은 원래 계절 그대로
+  }
   /* 여행 입력창: 상태가 '계획'이면 시작일·종료일은 선택 (별표 숨김) */
   function tripReqMark() {
     var form = $('dlgForm'); if (form.dataset.tab !== 'trips') return;
