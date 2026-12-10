@@ -1706,7 +1706,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       FIRST = false;
       var rs = START_P ? null : resLoad();
       if (rs && rs.view === 'trip' && rs.trip && S.trips.some(function (t) { return String(t.trip_id) === String(rs.trip); })) {
-        S.resume = rs; S.view = 'home'; openTrip(rs.trip); return;   // 메인에서 들어간 것처럼 (뒤로가기 = 메인)
+        S.resume = rs; S.view = 'trip'; openTrip(rs.trip); return;   // 보던 일정으로 (뒤로가기 = 일정 목록)
       }
       if (rs && rs.view === 'home') { S.view = 'home'; openHome(); return; }
       var going = S.trips.filter(function (t) { return hasDates(t) && tStat(t) !== '완료' && tStat(t) !== '취소' && t.start_date <= S.today && S.today <= t.end_date; })[0];
@@ -1797,14 +1797,26 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
    *  층을 열 때 google.script.history.push 로 기록 → 폰 뒤로가기 = 맨 위 층 닫기 (앱이 닫히지 않게) */
   var HL = [];
   function hist() { try { return google.script.history; } catch (e) { return null; } }
+  /* 크롬은 사용자가 화면을 한 번도 누르지 않은 상태에서 쌓은 기록을 뒤로가기 때 건너뜀(앱이 그냥 닫힘).
+     다시 열려 화면을 복원할 때처럼 터치 전에 쌓는 기록은 미뤄 두었다가 첫 터치 때 기록 */
+  var ACT = false, PEND = 0;
   function hpush(kind, data) {
     var h = hist(); if (!h) return;
     HL.push({ k: kind, d: data || {} });
+    if (!ACT) { PEND++; return; }
     try { h.push({ n: HL.length }, null, null); } catch (e) { HL.pop(); }
   }
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      if (ACT) return; ACT = true;
+      var h = hist(); if (!h || !PEND) { PEND = 0; return; }
+      for (var n = HL.length - PEND + 1; n <= HL.length; n++) { try { h.push({ n: n }, null, null); } catch (e) {} }
+      PEND = 0;
+    }, true);
+  });
   // 화면 버튼으로 닫았을 때: 기록도 한 칸 되돌림 (핸들러는 이미 닫힌 걸 보고 아무것도 안 함)
   function hpop(kind) {
-    if (HL.length && HL[HL.length - 1].k === kind) { HL.pop(); try { history.back(); } catch (e) {} }
+    if (HL.length && HL[HL.length - 1].k === kind) { HL.pop(); if (PEND) { PEND--; return; } try { history.back(); } catch (e) {} }
   }
   function closeLayer(l) {
     if (l.k === 'dlg') { if (!$('dlg').hidden) closeFormRaw(); }
