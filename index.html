@@ -3646,7 +3646,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         '<div class="crow" id="cfNewRow" hidden><input type="text" id="cfNew" placeholder="새 구분 이름"><button type="button" class="btn" id="cfNewOk">추가</button></div>' +
         '<label>내용</label><input type="text" id="cfT" placeholder="예: 천수각 입장권">' +
         '<label>금액 · 결제수단</label><div class="crow camr"><input type="text" id="cfA" class="amt" inputmode="decimal" placeholder="0"><select id="cfC" class="ccur"></select><select id="cfM"></select></div>' +
-        '<label class="cfpaid"><input type="checkbox" id="cfP"> 결제 완료 <small>미리 결제했으면 체크 → 일정 완료 전에도 정산에 포함</small></label>' +
+        '<label class="cfpaid"><input type="checkbox" id="cfP"> 결제 완료</label>' +
         '<div class="crow cbtn"><button type="button" class="btn sub" id="cfCancel" hidden>새로 입력</button><button type="button" class="btn" id="cfSave">저장</button></div>' +
         '<div class="err" id="mcErr"></div></div>' +
       '<div class="clist2" id="cfList"></div>');
@@ -4926,7 +4926,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       { k: 'amount', l: '비용', type: 'number', ph: '살 때만', row: 'c', w: 1.2 },
       { k: 'currency', l: '통화', type: 'select', code: 'currency', def: 'KRW', row: 'c', w: 0.9 },
       { k: 'method_id', l: '결제수단', type: 'select', src: 'methods', row: 'c', w: 1.5 },
-      { k: 'paid', l: '결제', type: 'yn', ph: '결제 완료', help2: '체크한 준비물 비용만 정산(실행 비용)·카드 잔액에 포함' },
+      { k: 'paid', l: '', type: 'yn', ph: '결제 완료' },
       { k: 'memo', l: '메모' },
       { k: 'trip_id', type: 'hidden' },
       { k: 'done', type: 'hidden' },
@@ -5503,7 +5503,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       }
       var box = f.type === 'multi' || f.type === 'stays' || f.type === 'costs';
       h += (box ? '<div class="fld">' : '<label class="fld' + (f.half ? ' half' : '') + '" for="' + name + '"' + (f.w ? ' style="flex-grow:' + f.w + '"' : '') + '>') +
-        '<span>' + f.l + (f.req ? ' <i>*</i>' : '') + '</span>' + ctl + (box ? '</div>' : '</label>') +
+        (f.l ? '<span>' + f.l + (f.req ? ' <i>*</i>' : '') + '</span>' : '') + ctl + (box ? '</div>' : '</label>') +
         (f.help ? '<div class="hint" style="color:var(--mut)">' + esc(f.help) + '</div>' : '');
     });
     if (curRow) h += '</div>';
@@ -5644,7 +5644,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       '<select class="cs-m" aria-label="결제수단"><option value="">결제수단</option>' + (ST.data.methods || []).filter(function (m) { return (m.active !== 'N' && methodFits(m, tc)) || String(m.method_id) === String(c.method_id); }).map(function (m) {
         return '<option value="' + esc(m.method_id) + '"' + (String(m.method_id) === String(c.method_id) ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + cashOpt(tc) + '</select>' +
       '<button type="button" class="x" data-cost-del aria-label="비용 줄 삭제">✕</button>' +
-      '<label class="cs-p"><input type="checkbox" class="cs-pd"' + (c.paid === 'Y' ? ' checked' : '') + '>결제 완료 <small>미리 결제했으면 체크 → 일정 완료 전에도 정산에 포함</small></label></div>';
+      '<label class="cs-p"><input type="checkbox" class="cs-pd"' + (c.paid === 'Y' ? ' checked' : '') + '>결제 완료</label></div>';
   }
   // 일정 종류 → 비용 구분 추천 (설정의 비용 구분에 있는 것만)
   function costCatGuess(kind) {
@@ -5681,7 +5681,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         (ST.data.methods || []).filter(function (m) { return (m.active !== 'N' && methodFits(m, ytc)) || String(m.method_id) === String(y && y.method_id); }).map(function (m) {
           return '<option value="' + esc(m.method_id) + '"' + (String(m.method_id) === String(y && y.method_id) ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + cashOpt(ytc) +
       '</select></div>' +
-      '<label class="st-paid"><input type="checkbox" class="st-pd"' + (y && y.paid === 'Y' ? ' checked' : '') + '> 결제 완료 <small>체크한 숙박비만 정산(실행 비용)·카드 잔액에 포함</small></label>' +
+      '<label class="st-paid"><input type="checkbox" class="st-pd"' + (y && y.paid === 'Y' ? ' checked' : '') + '> 결제 완료</label>' +
       '<div class="st-sum">' + esc(staySum(y)) + '</div></div>';
   }
   function nightsOf(a, b) {
