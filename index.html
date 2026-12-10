@@ -4942,22 +4942,22 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       }).join('') + '</div>';
   }
 
-  /* 외화 비용의 원화 청구액 입력 (카드 명세서가 오면) — 모든 일정 비용(취소 제외) + 숙박. 미리 결제한 것도 포함 */
+  /* 외화 비용의 원화 청구액 입력 (카드 명세서가 오면) — 정산에 들어간 것만: 완료한 일정·결제 완료 체크한 비용, 결제 완료 숙박·준비물 (예정은 「결제 확인 필요」에서 먼저 정리) */
   function krwTable() {
     var rows = [];
     (S.data.stays || []).forEach(function (y) {
       var t = stayTotal(y);
-      if (t == null || (y.currency || 'KRW') === 'KRW') return;
+      if (t == null || (y.currency || 'KRW') === 'KRW' || y.paid !== 'Y') return;
       rows.push({ tb: 'trip_stays', id: y.stay_id, obj: y, dt: y.check_in, nm: '숙박 · ' + y.name, m: y.method_id, a: t, cur: y.currency, k: stayKrwOf(y) });
     });
     (S.data.preps || []).forEach(function (r) {
-      if (r.amount === '' || r.amount == null || (r.currency || 'KRW') === 'KRW') return;
+      if (r.amount === '' || r.amount == null || (r.currency || 'KRW') === 'KRW' || r.paid !== 'Y') return;
       rows.push({ tb: 'preps', id: r.prep_id, obj: r, dt: '0000', nm: '준비물 · ' + r.title, m: r.method_id, a: r.amount, cur: r.currency, k: prepKrwOf(r) });
     });
     S.data.items.forEach(function (i) {
       if (i.status === '취소') return;
       costsOf(i).forEach(function (c) {
-        if (c.amount === '' || (c.currency || 'KRW') === 'KRW') return;
+        if (c.amount === '' || c.amount == null || (c.currency || 'KRW') === 'KRW' || !costPaid(i, c)) return;
         var nm = (i.title || ((resolvePlace(i) || {}).name || '')) + (c.title ? ' · ' + c.title : '');
         rows.push({ tb: 'costs', id: c.cost_id, obj: c, dt: i.date, tm: i.time, nm: nm, m: c.method_id, a: c.amount, cur: c.currency, k: costKrwOf(c) });
       });
