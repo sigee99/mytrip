@@ -273,6 +273,10 @@ span.navlink{cursor:default;display:flex;align-items:center}
 .stayrow .money{grid-column:1/3;display:flex;align-items:center;gap:6px}
 .stayrow .money .st-amt{flex:1;min-width:0;text-align:right}
 .stayrow .money .st-cur{flex:none;width:auto}
+/* 1박·전체 버튼, 금액, 통화 칸 높이를 금액 입력칸에 맞춤 */
+.stayrow .money .st-amt,.stayrow .money .st-cur{height:34px;min-height:34px;box-sizing:border-box;padding-top:0;padding-bottom:0}
+.stayrow .money{align-items:center}.stayrow .money>*{margin-top:0;margin-bottom:0}
+.stayrow .money .seg{height:34px;box-sizing:border-box;align-self:center;margin:0!important}.stayrow .money .seg button{min-height:0;height:100%;padding-top:0;padding-bottom:0}
 .stayrow .st-paid{grid-column:1/3;display:flex;align-items:center;gap:6px;font-size:13px;color:#495057;cursor:pointer}.stayrow .st-paid input{width:16px;height:16px;margin:0;flex:none}.stayrow .st-paid small{color:#868e96}
 .stayrow .money{flex-wrap:wrap}.stayrow .money .st-amt{min-width:90px}
 .stayrow .money .st-mt{flex:1.4;min-width:130px}
