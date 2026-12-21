@@ -1768,6 +1768,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function startWith(b) {
     S.trips = b.trips; S.bucketTopics = b.bucketTopics;
     S.plans = b.plans || {}; ST.data = b.settings || null; ST.stale = false;
+    Object.keys(S.plans).forEach(function (k) { var p = S.plans[k]; if (!p || !p.trip || String(p.trip.trip_id) !== String(k)) delete S.plans[k]; });   // 다른 여행 일정이 잘못 들어간 저장본은 버림
     HOME_TRIED = {};   // 일정 저장본을 새로 받았으니 메인에서 빠진 여행은 다시 부름 (안 그러면 통영처럼 나왔다가 사라짐)
     renderNav();
     var keep = S.trip && S.trips.some(function (t) { return String(t.trip_id) === S.trip; }) ? S.trip : (b.trip || null);
@@ -2005,12 +2006,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
 
   function openTrip(id) {
-    S.trip = String(id); showView('trip');
+    var tid = String(id);
+    S.trip = tid; showView('trip');
     $('detail').innerHTML = '';
-    var cached = S.plans && S.plans[S.trip];
+    var cached = S.plans && S.plans[tid];
+    if (cached && !(cached.trip && String(cached.trip.trip_id) === tid)) { delete S.plans[tid]; cached = null; }   // 다른 여행 일정이 들어 있으면 새로 받음
     if (!cached) $('list').innerHTML = skel(4);
-    (cached ? Promise.resolve(cached) : call('getTripPlan', S.trip)).then(function (d) {
-      S.data = d; S.plans[S.trip] = d; if (!S.snap) snapSave();
+    (cached ? Promise.resolve(cached) : call('getTripPlan', tid)).then(function (d) {
+      if (d && d.trip) S.plans[String(d.trip.trip_id)] = d;
+      if (S.trip !== tid || S.view !== 'trip') { if (!S.snap) snapSave(); return; }   // 받는 사이 다른 여행을 눌렀으면 화면에 쓰지 않음
+      S.data = d; if (!S.snap) snapSave();
       var dates = assignDays(d);
       S.day = todayTab(d, dates);
       if (S.sel) hpop('sel');
@@ -2030,7 +2035,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           Object.keys(r).forEach(function (k) { d.places[k].lat = r[k].lat; d.places[k].lng = r[k].lng; });
         }).catch(function () {});
       }
-    }).catch(fail);
+    }).catch(function (e) { if (S.trip === tid) fail(e); });
   }
 
   var HERO = {};
@@ -2606,7 +2611,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   // 계획 다시 읽기 (선택한 날짜와 일정은 유지)
   function reloadPlan(selId) {
-    return call('getTripPlan', S.trip).then(function (d) { applyPlan(d, selId); }).catch(fail);
+    var tid = S.trip;
+    return call('getTripPlan', tid).then(function (d) {
+      if (S.trip !== tid) { if (d && d.trip) S.plans[tid] = d; return; }   // 받는 사이 다른 여행으로 옮겼으면 그 여행 화면은 건드리지 않음
+      applyPlan(d, selId);
+    }).catch(fail);
   }
   function applyPlan(d, selId) {
     {
