@@ -2647,7 +2647,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   function setStatus(id, status) {
     var i = itemById(id); if (!i || snapGuard()) return;
-    var at = status === '완료' && !i.actual_time ? (S.day === S.today ? nowHM() : i.time) : undefined;
+    var now = new Date(); if (now.getHours() < 4) now.setDate(now.getDate() - 1);   // 새벽 4시 전은 전날로 봄
+    var at = status === '완료' && !i.actual_time ? (S.day === ymd(now) ? nowHM() : i.time) : undefined;   // 오늘(이 기기 날짜) 일정만 누른 시각을 기록 (앱을 밤새 켜 둬도 날짜가 밀리지 않게)
     i.status = status; if (at !== undefined) i.actual_time = at;
     ST.stale = true;
     renderList(); renderDetail(); if (S.tab !== 'plan') renderTab();
@@ -2833,7 +2834,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var p = resolvePlace(i), pt = ptOf(i);
     return '<div class="nextcard" data-nextsel="' + esc(i.item_id) + '"><div class="nl"><i></i>다음 일정</div>' +
       '<div class="nt"><b>' + esc(i.time || '') + '</b>' + esc(i.title || (p && p.name) || '') + '</div>' + gd(pt, true) +
-      '<div class="nb">' + (p ? '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dirQ(p)) + '">' + ico('move') + '길찾기</a>' : '') +
+      '<div class="nb">' + (p ? '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(gDest(p)) + '">' + ico('move') + '길찾기</a>' : '') +
       '<button class="btn sub" data-nm="' + esc(i.item_id) + '">📍 내 주변</button>' +
       '<button class="btn sub" data-act="done" data-id="' + esc(i.item_id) + '">✓ 완료</button></div></div>';
   }
@@ -2884,7 +2885,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var memo = [i.detail, i.note].filter(Boolean).join(' · ');
       return '<div class="it' + st + (i.parent_id ? ' child' : '') + (S.nextId === String(i.item_id) ? ' next' : '') + (sel && S.sel === String(i.item_id) ? ' on' : '') + '" data-item="' + esc(i.item_id) + '" tabindex="0">' +
         '<button class="ck" data-act="check" data-id="' + esc(i.item_id) + '" aria-label="실행 체크"><i>' + (i.status === '완료' ? '✓' : i.status === '취소' ? '✕' : '') + '</i></button>' +
-        '<span class="t" data-f="time">' + (i.parent_id ? esc(i.status === '완료' && i.actual_time ? i.actual_time : i.time) : (esc(i.status === '완료' && i.actual_time ? i.actual_time : i.time) || '—') +
+        '<span class="t" data-f="time">' + (i.parent_id ? esc(i.time || (i.status === '완료' ? i.actual_time : '')) : (esc(i.time || (i.status === '완료' ? i.actual_time : '')) || '—') +
           (dayOf(i) !== i.date ? '<sup class="dd" title="' + esc(dlabel(i.date)) + '">' + (i.date < dayOf(i) ? '-1' : '+1') + '</sup>' : '')) + '</span>' +
         gubunTag(i) +
         (function () { var n = routeNo(i); return '<span class="rno" style="--kc:' + kcol(i) + '">' + (n ? '<i class="' + (i.status === '완료' ? 'done' : '') + '" title="동선 지도 번호">' + n + '</i>' : '') + '</span>'; })() +
@@ -2985,6 +2986,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (nm) return nm;
     return ad || query(p);
   }
+  /* 구글맵 길찾기 목적지: 위치(좌표)가 있으면 좌표로 — 한글 이름·주소로 찾으면 엉뚱한 곳(한국)으로 갈 수 있음 */
+  function gll(p) { var la = parseFloat(p && p.lat), lo = parseFloat(p && p.lng); return p && p.lat !== 'X' && isFinite(la) && isFinite(lo) ? la + ',' + lo : ''; }
+  function gDest(p) { return gll(p) || dirQ(p); }
   function query(p) {
     if (p.name_local) return p.name_local;
     if (p.lat !== '' && p.lat != null && p.lat !== 'X' && p.lng !== '' && p.lng != null) return p.lat + ',' + p.lng;
@@ -3560,7 +3564,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     $('nm').querySelectorAll('[data-nmr]').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.nmr) === NM.r); });
   }
   function nmDist(pt) { if (!GPS.pos || !pt) return ''; var k = kmBetween(GPS.pos, pt); return k < 1 ? Math.round(k * 100) * 10 + 'm' : kmText(k); }
-  function gdir(pt, p) { return 'https://www.google.com/maps/dir/?api=1&destination=' + (p ? encodeURIComponent(dirQ(p)) : pt.lat + ',' + pt.lng); }   // 이동수단은 구글맵에서 고름 · 장소가 있으면 이름으로
+  function gdir(pt, p) { return 'https://www.google.com/maps/dir/?api=1&destination=' + (p ? encodeURIComponent(gDest(p)) : pt.lat + ',' + pt.lng); }   // 이동수단은 구글맵에서 고름 · 위치가 있으면 좌표로
   /* 앞 일정에서 길찾기: 같은 날 바로 앞(위치 있는) 일정 → 이 일정. 그날 첫 일정이면 그날 숙소, 없으면 출발지 */
   function prevPlaceOf(i) {
     var d = dayOf(i), list = S.data.items.filter(function (x) { return dayOf(x) === d; }), k = list.indexOf(i);
@@ -3576,7 +3580,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function prevDirUrl(i) {
     var to = resolvePlace(i), fr = prevPlaceOf(i); if (!to || !fr) return '';
-    return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(dirQ(fr.p)) + '&destination=' + encodeURIComponent(dirQ(to));
+    return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(gDest(fr.p)) + '&destination=' + encodeURIComponent(gDest(to));
   }
   function nmTop(me, next) {
     var e = $('nmNext'); if (!e) return;
@@ -4610,7 +4614,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         : '<iframe class="map" data-lsrc="' + esc(msrc) + '"></iframe>') +
         '<div class="btns dbtns">' + (function () {   // 폰: 내 위치에서 + 앞 일정에서 / PC: 앞 일정에서 (PC의 내 위치는 의미 없음)
           var pu = prevDirUrl(i), fr = pu && prevPlaceOf(i);
-          return (IS_PC ? '' : '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dirQ(p)) + '" title="내 위치에서 길찾기">길찾기</a>') +
+          return (IS_PC ? '' : '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(gDest(p)) + '" title="내 위치에서 길찾기">길찾기</a>') +
             (pu ? '<a class="btn' + (IS_PC ? '' : ' sub') + '" target="_blank" rel="noopener" href="' + esc(pu) + '" title="' + esc(fr.name + ' → ' + (i.title || p.name)) + '">' + (IS_PC ? '길찾기 (앞 일정에서)' : '앞 일정에서') + '</a>' : '');
         })() +
         '<a class="btn sub" target="_blank" rel="noopener" href="' + esc(p.gmap_url || ('https://www.google.com/maps/search/?api=1&query=' + ue)) + '">' + (IS_PC ? '구글맵에서 보기' : '구글맵') + '</a>' +
