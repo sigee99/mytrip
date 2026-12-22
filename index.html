@@ -2174,7 +2174,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var bk = i.bucket_id && ST.data && (ST.data.bucket || []).filter(function (x) { return String(x.bucket_id) === String(i.bucket_id); })[0];
       if (!bk && !spotType(i, p)) return;
       var nm = (bk && bk.title) || p.name || i.title; if (!nm || seen[nm]) return;
-      seen[nm] = 1; (bk ? a : b).push({ n: nm, lat: Number(p.lat), lng: Number(p.lng) });
+      seen[nm] = 1; (bk ? a : b).push({ n: nm, lat: Number(p.lat), lng: Number(p.lng), pid: pid });
     });
     var r = Object.keys(vote).sort(function (x, y) { return vote[y] - vote[x]; });
     if (!r.length && d.trip) { var c = String(d.trip.title || '').replace(/\s*(여행|가족|겨울|여름|봄|가을|\d+박\d+일).*$/, '').trim(); if (c) r = [cityWiki(c)]; }
@@ -2192,7 +2192,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var p = (d.places || {})[pid]; if (!p || /거점|출발지|숙소/.test(p.category || '') || !(Number(p.lat) || Number(p.lng))) return;
       var bk = i.bucket_id && ST.data && (ST.data.bucket || []).filter(function (b) { return String(b.bucket_id) === String(i.bucket_id); })[0];
       var nm = (bk && bk.title) || p.name || i.title; if (!nm || seen[nm]) return;
-      seen[nm] = 1; out.push({ n: nm, lat: Number(p.lat), lng: Number(p.lng) });
+      seen[nm] = 1; out.push({ n: nm, lat: Number(p.lat), lng: Number(p.lng), pid: pid });
     });
     return out.slice(0, 6);
   }
@@ -2211,11 +2211,18 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   /* 사진 두 장 띠 (여행·버킷리스트 공용): 목록에서 무작위 두 장, 열리는지 두 장씩만 확인 */
   var PBPH = '<div class="pslot ph"></div><div class="pslot big ph"></div>';   // 사진을 받는 중·없을 때 자리 (높이가 변하지 않아 화면이 흔들리지 않음)
-  function fillBand(box, tag, all, ordered) {   // ordered: 우선순위 순서대로 (서로 다른 장소만)
+  function fillBand(box, tag, all, ordered) {   // 서로 다른 장소 두 곳, 장소마다 저장된 사진을 돌려 가며
     box.dataset.tag = tag;
     if (!all || !all.length) { box.innerHTML = PBPH; return; }
-    var pool = ordered ? all.filter(function (p, n) { return !all.slice(0, n).some(function (x) { return x.t === p.t || x.u === p.u; }); })
-      : all.slice().sort(function () { return Math.random() - 0.5; }), ok = [], busy = 0;
+    // 장소마다 저장해 둔 사진 중 한 장을 무작위로, 장소 순서도 섞음 → 열 때마다 다른 사진 (사진이 안 열리면 같은 장소 다른 사진으로)
+    var byT = {}, order = [];
+    all.forEach(function (p) { if (!byT[p.t]) { byT[p.t] = []; order.push(p.t); } if (byT[p.t].every(function (x) { return x.u !== p.u; })) byT[p.t].push(p); });
+    var shuf = function (a) { return a.sort(function () { return Math.random() - 0.5; }); };
+    var pool = [];
+    shuf(order).forEach(function (t) { shuf(byT[t]); });
+    for (var r = 0; order.some(function (t) { return byT[t][r]; }); r++) order.forEach(function (t) { if (byT[t][r]) pool.push(byT[t][r]); });
+    var ok = [], fly = [], busy = 0;
+    ordered = false;
     var draw = function () {
       if (box.dataset.tag !== tag) return;
       if (!ok.length) { box.innerHTML = PBPH; return; }
@@ -2226,9 +2233,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     };
     var next = function () {
       if (ok.length + busy >= 2 || !pool.length) { if (!busy) draw(); return; }
-      var p = pool.shift(), im = new Image(); busy++;
-      im.onload = function () { busy--; ok.push(p); if (ordered) ok.sort(function (x, y) { return all.indexOf(x) - all.indexOf(y); }); next(); };
-      im.onerror = function () { busy--; next(); };
+      var p = pool.shift(); if (ok.concat(fly).some(function (x) { return x.t === p.t; })) return next();
+      var im = new Image(); busy++; fly.push(p);
+      var land = function () { busy--; fly.splice(fly.indexOf(p), 1); };
+      im.onload = function () { land(); ok.push(p); if (ordered) ok.sort(function (x, y) { return all.indexOf(x) - all.indexOf(y); }); next(); };
+      im.onerror = function () { land(); next(); };
       im.src = p.u;
       next();
     };
@@ -5756,31 +5765,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     } else money = '<div class="apibig"><div><span class="al">이번 달 예상 요금</span><b>' + usd(d.cost) + '</b><small>상한 ' + c.cap + '건으로 무료 한도 안에서 멈춤</small></div></div>';
     var h = '<div class="apicard"><div class="apihd"><b>내 위치 (GPS)</b><span class="tag">이 기기만</span><span class="al" id="gpsState">' + esc(gpsLabel()) + '</span></div>' +
       '<label class="apichk"><input type="checkbox" id="gpsOn"' + (gpsPref() ? ' checked' : '') + '> 이 기기에서 내 위치 사용 — 일정·추천 장소까지 거리 표시, 동선 지도에 내 위치 점</label>' +
-      '<div class="al apinote">켜면 화면 위에 위치 아이콘이 보입니다. 위치는 앱이 열려 있을 때만 받고 어디에도 저장하지 않습니다. 기기마다 따로 켜야 합니다 (휴대폰에서 켜기).</div></div>' +
-      '<div class="apicard"><div class="apihd"><b>Google Places (New)</b>' + badge +
-      '<span class="meta">' + esc(d.use.month) + ' 기준</span><button class="btn sub" data-api="reload" style="margin-left:auto">↻ 새로 읽기</button></div>' +
-      '<div class="apiuse"><div><span class="al">장소 검색</span>' + meter(uc.places, 1000) + '</div>' +
-      '<div><span class="al">사진</span>' + meter(uc.photo, 1000) + '</div>' +
-      '<div><span class="al">월 상한</span><b>' + Number(c.cap).toLocaleString() + '</b>건 (넘으면 그달은 무료 방식)</div></div>' + money +
-      '<div class="apiform">' +
-        '<label class="apichk"><input type="checkbox" id="apiOn"' + (c.gOn ? ' checked' : '') + '> 구글 장소 사용 (끄면 무료 OSM 방식)</label>' +
-        '<div class="frow"><label>API 키<span class="apikey">' + (d.key ? esc(d.key) : '없음') + '</span></label>' +
-          '<label class="grow">새 키<input id="apiKey" type="password" autocomplete="off" placeholder="AIza…"></label>' +
-          '<button class="btn" data-api="key">키 저장</button>' + (d.key ? '<button class="btn sub del" data-api="keydel">키 삭제</button>' : '') + '</div>' +
-        '<div class="frow"><label>리뷰 기준 (개 이상)<input id="apiRev" type="number" min="0" step="100" value="' + esc(c.minRev) + '"></label>' +
-          '<label>평점 기준 (이상)<input id="apiRate" type="number" min="0" max="5" step="0.1" value="' + esc(c.minRate) + '"></label>' +
-          '<label>월 상한 (건)<input id="apiCap" type="number" min="0" step="50" value="' + esc(c.cap) + '"></label></div>' +
-        '<div class="frow"><label>결제 상태<select id="apiBill">' + ['무료 체험', '유료 계정', '무료 한도만'].map(function (x) {
-            return '<option' + (x === c.bill ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
-          '<label>체험 시작일<input id="apiStart" type="date" value="' + esc(c.trialStart) + '"></label>' +
-          '<label>체험 크레딧 ($)<input id="apiCredit" type="number" min="0" step="1" value="' + esc(c.credit) + '"></label></div>' +
-        '<div class="apibtns"><button class="btn" data-api="save">설정 저장</button><button class="btn sub" data-api="test" data-id="places">연결 테스트</button>' +
-          '<a class="btn sub" href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">결제 콘솔</a>' +
-          '<a class="btn sub" href="https://console.cloud.google.com/google/maps-apis/quotas" target="_blank" rel="noopener">할당량</a>' +
-          '<a class="btn sub" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">API 키 관리</a></div>' +
-      '</div>' +
-      '<div class="muted apinote">사용량·요금·잔액은 앱이 직접 센 <b>추정치</b>입니다(장소 검색 월 1,000건 무료 후 1,000건당 $35, 사진 월 1,000건 무료 후 $7). 정확한 값은 결제 콘솔에서 확인하세요. ' +
-      '체험이 끝나도 직접 유료 전환하지 않으면 청구되지 않으며, 구글이 막히면 앱은 자동으로 무료 방식으로 바뀝니다.</div></div>';
+      '<div class="al apinote">켜면 화면 위에 위치 아이콘이 보입니다. 위치는 앱이 열려 있을 때만 받고 어디에도 저장하지 않습니다. 기기마다 따로 켜야 합니다 (휴대폰에서 켜기).</div></div>';
+    h += '<div class="muted apinote">돈이 드는 서비스는 쓰지 않습니다. 장소 사진은 위키백과 → 위키미디어 → (국내) 카카오 이미지 검색 순서로 찾고, 찾은 사진은 장소 정보에 저장해 돌려 보여줍니다.</div>';
     h += '<div class="apicard"><div class="apihd"><b>카카오(다음) 이미지 검색</b>' + (d.kkey ? '<span class="tag y">무료 · 사용 중</span>' : '<span class="tag warn">키 없음</span>') +
       '<span class="meta">이번 달 ' + (uc.kakao || 0).toLocaleString() + '회</span></div>' +
       '<div class="apiform"><div class="frow"><label>REST API 키<span class="apikey">' + (d.kkey ? esc(d.kkey) : '없음') + '</span></label>' +
