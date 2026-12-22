@@ -631,8 +631,9 @@ select{font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);
 .rsum span{font-size:12px;color:var(--mut)}
 .rsum.r4{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(max-content,1.9fr)}
 .rsum.r4 b{font-size:18px;white-space:nowrap}
-.dhd.sumhd .rhb{flex:none;height:36px;min-height:36px;padding:0 14px;font-size:13px;box-sizing:border-box;white-space:nowrap}
-.dhd.sumhd .wx{height:36px;box-sizing:border-box}
+.dhd.sumhd .rhb{flex:none;height:37px;min-height:37px;padding:0 14px;font-size:13px;box-sizing:border-box;white-space:nowrap}
+.dhd.sumhd .wx{height:37px;min-height:37px;box-sizing:border-box;overflow:hidden}   /* 날짜 버튼(37px)과 같은 높이 */
+.dhd.sumhd .wx .wxi svg,.dhd.sumhd .wx .wxi .ic{width:20px;height:20px}
 @media (max-width:600px){.rsum.r4{grid-template-columns:repeat(3,minmax(0,1fr))}.rsum.r4 .cost{grid-column:1/-1}}
 .rleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
 .rleg i{display:inline-block;width:22px;height:0;border-top:3px solid #2f9e44;vertical-align:middle;margin-right:4px}
