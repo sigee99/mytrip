@@ -5781,11 +5781,21 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       '</div>' +
       '<div class="muted apinote">사용량·요금·잔액은 앱이 직접 센 <b>추정치</b>입니다(장소 검색 월 1,000건 무료 후 1,000건당 $35, 사진 월 1,000건 무료 후 $7). 정확한 값은 결제 콘솔에서 확인하세요. ' +
       '체험이 끝나도 직접 유료 전환하지 않으면 청구되지 않으며, 구글이 막히면 앱은 자동으로 무료 방식으로 바뀝니다.</div></div>';
+    h += '<div class="apicard"><div class="apihd"><b>카카오(다음) 이미지 검색</b>' + (d.kkey ? '<span class="tag y">무료 · 사용 중</span>' : '<span class="tag warn">키 없음</span>') +
+      '<span class="meta">이번 달 ' + (uc.kakao || 0).toLocaleString() + '회</span></div>' +
+      '<div class="apiform"><div class="frow"><label>REST API 키<span class="apikey">' + (d.kkey ? esc(d.kkey) : '없음') + '</span></label>' +
+        '<label class="grow">새 키<input id="kkKey" type="password" autocomplete="off" placeholder="32자리 영문·숫자"></label>' +
+        '<button class="btn" data-api="kkey">키 저장</button>' + (d.kkey ? '<button class="btn sub del" data-api="kkeydel">키 삭제</button>' : '') + '</div>' +
+        '<div class="apibtns"><button class="btn sub" data-api="test" data-id="kakao">연결 테스트</button>' +
+          '<a class="btn sub" href="https://developers.kakao.com/console/app" target="_blank" rel="noopener">카카오 개발자 콘솔</a></div></div>' +
+      '<div class="muted apinote">국내 장소 사진을 위키백과·위키미디어에서 못 찾았을 때 「지역 + 장소 이름」으로 찾습니다. ' +
+      '찾은 사진은 내 구글 드라이브 「myTrip 사진 › 장소사진」 폴더에 저장해(링크가 있는 사람만 보기) 블로그 글이 지워져도 계속 보입니다. ' +
+      '사진은 블로그 등 원작자의 것이니 가족끼리만 보세요.</div></div>';
     h += '<h3 class="apih3">앱이 쓰는 외부 API</h3>' +
       table(['API', '쓰는 곳', '구분', '키', '이번 달', '상태', ''], d.list.map(function (a) {
         return { id: '', cells: ['<b>' + esc(a.name) + '</b>', esc(a.use),
           a.paid ? '<span class="tag apipaid">유료</span> <small class="muted">월 ' + a.free.toLocaleString() + '건 무료</small>' : '<span class="tag y">무료</span>',
-          a.key ? (d.key ? '설정됨' : '<span class="tag warn">없음</span>') : '불필요',
+          a.key ? ((a.kk ? d.kkey : d.key) ? '설정됨' : '<span class="tag warn">없음</span>') : '불필요',
           a.id === 'tiles' ? '<small class="muted">—</small>' : (uc[a.id] || 0).toLocaleString() + '회',
           apiState(a.id), '<button class="btn sub" data-api="test" data-id="' + a.id + '">테스트</button>'] };
       }), [0, 1, 0, 1, 0, 0, 0], [4], 'api');
@@ -5813,6 +5823,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (!/^AIza[\w-]{20,}$/.test(k)) { toast('API 키 형식이 아닙니다 (AIza로 시작)'); return; }
       return call('saveApiKey', k).then(function (d) { API.d = d; REC = {}; toast('키를 저장했습니다'); renderApi(); })
         .catch(function (x) { toast('실패: ' + (x.message || x)); });
+    }
+    if (a === 'kkey') {
+      var kk = $('kkKey').value.trim();
+      if (!/^[0-9a-f]{32}$/i.test(kk)) { toast('카카오 REST API 키 형식이 아닙니다 (32자리)'); return; }
+      return call('saveKakaoKey', kk).then(function (d) { API.d = d; toast('카카오 키를 저장했습니다'); renderApi(); })
+        .catch(function (x) { toast('실패: ' + (x.message || x)); });
+    }
+    if (a === 'kkeydel') {
+      if (!confirm('카카오 키를 지울까요? 국내 장소 사진은 위키에서만 찾습니다.')) return;
+      return call('saveKakaoKey', '').then(function (d) { API.d = d; toast('카카오 키를 지웠습니다'); renderApi(); });
     }
     if (a === 'keydel') {
       if (!confirm('API 키를 지울까요? 추천 장소는 무료 방식으로 바뀝니다.')) return;
