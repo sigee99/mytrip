@@ -3978,6 +3978,39 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     return m;
   }
   function miniClose() { var m = $('mini'); if (m) m.remove(); }
+  /* 일정 삭제: 사진이 있어 막히면 → 사진을 다른 일정으로 옮기고 삭제 / 사진도 함께 삭제 / 취소 를 물어봄. 취소하면 reject('cancel') */
+  function delItem(id) {
+    return call('deleteRow', 'plan_items', id).catch(function (x) {
+      if (!/사진에서 쓰고/.test(String(x && x.message || x))) throw x;
+      return new Promise(function (ok, no) {
+        var me = itemById(id) || {}, nm = function (i) { return String(i.title || (resolvePlace(i) || {}).name || ''); };
+        var key = function (t) { return t.replace(/[\s·()\[\]]/g, '').toLowerCase(); }, bg = function (t) { var o = {}; for (var k = 0; k < t.length - 1; k++) o[t.substr(k, 2)] = 1; return o; };
+        var mb = bg(key(nm(me)));
+        var score = function (i) { var b = bg(key(nm(i))), n = 0; for (var k in b) if (mb[k]) n++; return n * 10 + (i.date === me.date ? 5 : 0) + (i.src === 'notion' ? 1 : 0); };
+        var list = (S.data.items || []).filter(function (i) { return String(i.item_id) !== String(id) && String(i.parent_id) !== String(id); })
+          .sort(function (x, y) { return score(y) - score(x) || String(x.date + x.time).localeCompare(String(y.date + y.time)); });
+        var cnt = (S.data.photoCnt || {})[id] || '';
+        var opt = list.map(function (i) { return '<option value="' + esc(i.item_id) + '">' + esc(String(i.date || '').slice(5).replace('-', '/') + ' ' + (i.time || '') + ' · ' + nm(i) + (i.src === 'notion' ? ' (노션)' : '')) + '</option>'; }).join('');
+        var m = miniOpen('사진이 있는 일정 삭제',
+          '<p class="meta" style="margin:0 0 10px">이 일정에 사진' + (cnt ? ' ' + cnt + '장' : '') + '이 있습니다. 사진을 어떻게 할까요?</p>' +
+          '<label class="meta" for="dmTo">옮길 일정</label><select id="dmTo" style="width:100%;margin:4px 0 12px;font:inherit;padding:6px">' + opt + '</select>' +
+          '<div class="err" id="dmErr"></div>',
+          '<button type="button" class="btn sub del" id="dmDrop">사진도 함께 삭제</button><span style="flex:1"></span><button type="button" class="btn sub" id="dmNo">취소</button><button type="button" class="btn" id="dmMove"' + (list.length ? '' : ' disabled') + '>옮기고 삭제</button>');
+        var done = false, run = function (to, b) {
+          b.disabled = true; $('dmErr').textContent = '';
+          call('deleteItemPhotos', id, to).then(function (r) { done = true; miniClose(); ok(r); })
+            .catch(function (e) { b.disabled = false; $('dmErr').textContent = e.message || e; });
+        };
+        $('dmMove').onclick = function () { run($('dmTo').value, this); };
+        $('dmDrop').onclick = function () {
+          if (!this.classList.contains('sure')) { this.classList.add('sure'); this.textContent = '한 번 더 누르면 삭제'; return; }
+          run('', this);
+        };
+        $('dmNo').onclick = function () { miniClose(); };
+        new MutationObserver(function (ms, ob) { if (!document.body.contains(m)) { ob.disconnect(); if (!done) no(new Error('cancel')); } }).observe(document.body, { childList: true });
+      });
+    });
+  }
   /* 비용 창 (폰에 맞게 세로): 위 입력칸 → 저장하면 바로 시트에, 아래 목록에서 ✎ 수정 · 🗑 삭제 */
   /* ---------- 비용 영수증: 붙여넣기(Ctrl+V) · 이미지 선택 · 촬영/앨범 → 글자 읽어 금액·내용·결제수단 채우기, 비용 저장할 때 같이 올림 ---------- */
   var RC = { item: '', pend: [], list: [] };
@@ -6179,8 +6212,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         return;
       }
       busy(true);
-      call('deleteRow', tab, rec[F.id]).then(function () { toast('삭제했습니다'); afterSave(tab, ''); })
-        .catch(function (e) { busy(false); $('formErr').textContent = e.message || e; b.classList.remove('sure'); b.textContent = '삭제'; });
+      (tab === 'plan_items' ? delItem(rec[F.id]) : call('deleteRow', tab, rec[F.id])).then(function () { toast('삭제했습니다'); afterSave(tab, ''); })
+        .catch(function (e) { busy(false); var m = e && e.message || e; $('formErr').textContent = m === 'cancel' ? '' : m; b.classList.remove('sure'); b.textContent = '삭제'; });
     };
     var el = function (k) { return form.elements.namedItem(k); };
     if (tab === 'plan_items') {
@@ -6884,9 +6917,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         if (snapGuard()) return;
         if (!act.classList.contains('sure')) { act.classList.add('sure'); act.title = '한 번 더 누르면 삭제'; toast('한 번 더 누르면 삭제합니다'); setTimeout(function () { if (act.isConnected) { act.classList.remove('sure'); act.title = '삭제 (두 번 누르기)'; } }, 4000); return; }
         act.disabled = true;
-        return call('deleteRow', 'plan_items', id).then(function () {
+        return delItem(id).then(function () {
           toast('삭제했습니다'); S.sel = ''; ST.stale = true; return reloadPlan();
-        }).catch(function (x) { toast('삭제 실패: ' + (x.message || x)); act.disabled = false; act.classList.remove('sure'); });
+        }).catch(function (x) { if ((x && x.message) !== 'cancel') toast('삭제 실패: ' + (x.message || x)); act.disabled = false; act.classList.remove('sure'); });
       }
       if (a === 'cost-pop') return ensureST().then(function () {   // 목록 금액·하단 「비용」: 상세의 비용 칸으로 (비용이 없으면 새 입력 줄을 바로 펼침)
         var it = itemById(id); if (!it) return;
