@@ -1565,6 +1565,8 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .rhead .rtotal{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
 .rhead .rtotal em{font-style:normal;font-size:13px;font-weight:700;letter-spacing:.06em;color:#0094c6;margin-right:4px}
 .rhead .rtotal b{color:#fff;font-size:18px;font-weight:700;background:#00b4ec;padding:6px 14px;line-height:1.3}
+.nsrc{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:-2px;opacity:.85}.nsrc svg{flex:none}
+.nsrc.big{font-size:12px;font-weight:600;color:#37352f;background:#f7f6f3;border:1px solid #e3e2de;padding:2px 8px 2px 5px;margin-left:8px;opacity:1;vertical-align:middle}
 .wxh .wh.nday{box-shadow:inset 2px 0 0 #00b4ec}.wxh .wh.nday b{color:#0094c6}   /* 자정(내일 시작) */
 .dcost{margin:4px 0 16px}.dcost h4{font-size:13px;color:var(--mut);margin:0 0 6px;font-weight:600}
 .dcr{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #e3ebf3;margin-bottom:4px;cursor:pointer}
@@ -2909,6 +2911,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   var KIND_COL = { '카페': '#a0522d', '경유': '#0b7285', '이동': '#1c7ed6', '식사': '#f76707', '숙박': '#4263eb', '방문': '#0ca678', '관광': '#0ca678', '쇼핑': '#7048e8', '체험': '#d6336c' };
   /* ---------- 일정 구분 · 세부 (설정 › 일정 구분 편집, 서버 kinds 시트) ----------
    *  KD() 가 null 이면(시트 변환 전) 아래의 예전 방식 그대로.  역할(role): 숙소·이동·식사·일반 — 이름 대신 역할로 판단 */
+  /* 금액을 「3,333원」「333엔」처럼 (합계 칸) */
+  function unitMoney(v, u) { u = u || 'KRW'; return Math.round(Number(v) || 0).toLocaleString('ko-KR') + ({ KRW: '원', JPY: '엔', USD: '달러', EUR: '유로', CNY: '위안', TWD: '대만달러' }[u] || ' ' + u); }
+  /* 노션(📮 myTrip 우편함)의 영수증에서 가져온 일정 표시 */
+  var NOTION_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3.5" fill="#fff" stroke="#191919" stroke-width="2"/><path d="M8 17V7.2l8 9.6V7" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function nsrc(i, big) { return i && i.src === 'notion' ? '<span class="nsrc' + (big ? ' big' : '') + '" title="노션 영수증에서 가져온 정보">' + NOTION_SVG + (big ? '노션 영수증' : '') + '</span>' : ''; }
   function KD() { return S.kinds || (ST.data && ST.data.kinds) || null; }
   function kdClass() { document.documentElement.classList.toggle('kd', !!KD()); }
   function kTops() { return (KD() || []).filter(function (k) { return !k.sub; }); }
@@ -2994,7 +3001,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         (function () { var n = routeNo(i); return '<span class="rno" style="--kc:' + kcol(i) + '">' + (n ? '<i class="' + (i.status === '완료' ? 'done' : '') + '" title="동선 지도 번호">' + n + '</i>' : '') + '</span>'; })() +
         '<div class="c-ttl"><span class="tt2"><span class="ttl" data-f="title" title="' + esc(i.title || (p && p.name) || '') + '">' + (i.parent_id ? childIco(i) : trIc) +
           baseTag(i) + esc(i.title || (p && p.name) || '') + org +
-          ((S.data.photoCnt || {})[i.item_id] ? '<span class="phc" data-ph-item="' + esc(i.item_id) + '">' + ico('camera') + S.data.photoCnt[i.item_id] + '</span>' : '') + '</span>' + starBtn(i) + '</span>' +
+          ((S.data.photoCnt || {})[i.item_id] ? '<span class="phc" data-ph-item="' + esc(i.item_id) + '">' + ico('camera') + S.data.photoCnt[i.item_id] + '</span>' : '') + nsrc(i) + '</span>' + starBtn(i) + '</span>' +
           (!i.parent_id && i.status !== '완료' && i.place_id !== '@depart' ? gd(ptOf(i)) : '') + was + '</div>' +
         '<div class="cells"><span class="c c-tr" data-f="transport">' + tr + '</span>' +
         '<span class="c c-memo" data-f="detail" title="' + esc(memo) + '">' + esc(memo) + '</span><span class="c c-meal" data-f="meal">' + meal + '</span></div>' + amtCell(i) +
@@ -3394,7 +3401,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         '<div><b>' + kmText(total) + '</b><span>이동 거리 (직선)</span></div>' +
         '<div><b>' + pts.length + '곳</b><span>들르는 곳</span></div>' +
         '<div><b>' + done + '/' + pts.length + '</b><span>완료</span></div>' +
-        '<div class="cost"><b>' + (ord.length ? ord.map(function (u) { return esc(money(byC[u], u)); }).join(' + ') : '—') + '</b><span>비용 합계</span></div></div>' +
+        '<div class="cost"><b>' + (ord.length ? ord.map(function (u) { return esc(unitMoney(byC[u], u)); }).join(' + ') : '—') + '</b><span>비용 합계</span></div></div>' +
       (S.opt && S.opt.day === date
         ? '<div class="optbox"><b>동선 최적화 제안</b> 직선 거리 ' + kmText(S.opt.before) + ' → <b>' + kmText(S.opt.after) + '</b> (' + kmText(S.opt.before - S.opt.after) + ' 줄어듦) · ' + S.opt.moved + '개 일정 순서 변경' +
           '<div class="meta">주황 점선이 새 순서입니다. 시간이 있는 일정·숙소는 그대로 둡니다.</div>' +
@@ -4718,7 +4725,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     // 제목 + ★ + 상태(완료·취소일 때만)
     var stc = i.status === '완료' ? 'done' : i.status === '취소' ? 'cancel' : '';
     h += '<div class="dhd"><h2>' + esc(i.title || (p && p.name) || '') + starBtn(i, true) +
-      (stc ? '<span class="stnow ' + stc + '">' + esc(i.status) + (i.status === '완료' && i.actual_time ? ' · ' + esc(i.actual_time) : '') + '</span>' : '') +
+      (stc ? '<span class="stnow ' + stc + '">' + esc(i.status) + (i.status === '완료' && i.actual_time ? ' · ' + esc(i.actual_time) : '') + '</span>' : '') + nsrc(i, true) +
       '</h2><span class="wx" id="wx"></span></div><div class="wxh" id="wxh" hidden></div>' + gd(ptOf(i), true);
     if (p) {
       var ue = encodeURIComponent(query(p));
@@ -4842,10 +4849,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     pre.forEach(function (i) { costsOf(i).forEach(function (c) { if (c.paid === 'Y' && c.amount !== '' && c.amount != null) addC(c.currency, c.amount); }); });
     (d.stays || []).forEach(function (y) { if (y.paid === 'Y') { var t = stayTotal(y); if (t != null) addC(y.currency, t); } });
     ord.sort(function (x, y) { return x === 'KRW' ? -1 : y === 'KRW' ? 1 : 0; });
-    var unitTxt = function (v, u) { var n = Math.round(v).toLocaleString('ko-KR'); return n + ({ KRW: '원', JPY: '엔', USD: '달러', EUR: '유로', CNY: '위안', TWD: '대만달러' }[u] || ' ' + u); };
     if (!ord.length) ord = ['KRW'];
     var h = '<div class="rhead"><span>실행한 일정 <b>' + done.length + '</b>개</span><span class="rtotal"><em>Total</em>' +
-      ord.map(function (u) { return '<b>' + esc(unitTxt(byC[u] || 0, u)) + '</b>'; }).join('') + '</span></div>';
+      ord.map(function (u) { return '<b>' + esc(unitMoney(byC[u] || 0, u)) + '</b>'; }).join('') + '</span></div>';
     if ((d.stays || []).length) {
       h += '<div class="rday"><h3>숙박<span class="meta">여행 정보에서 수정</span><span class="tot">' + esc(money(stayC.reduce(function (s, c) { return s + c.v; }, 0), 'KRW')) + '</span></h3>' +
         d.stays.map(function (y) {
