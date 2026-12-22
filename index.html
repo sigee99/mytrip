@@ -365,9 +365,10 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 #list .it{grid-template-columns:22px 44px 42px 22px minmax(140px,2fr) 82px minmax(0,1fr) 44px 92px 42px}
 .racts{display:inline-flex;gap:2px;justify-content:flex-end;align-items:center}
 .racts i{width:20px;flex:none}
-.rab{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e3e8ef;background:#fff;color:#adb5bd;cursor:pointer;padding:0;flex:none}
+.rab{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffe8cc;background:#fff;color:#ffc078;cursor:pointer;padding:0;flex:none}
+.rab.add{border-color:#c5f0fc;color:#8adcf5}   /* 평소 옅게 → 마우스 올리면 진하게 */
 .rab .ic{width:12px;height:12px}
-.it:hover .rab{color:#5c7cfa;border-color:#c5d0e6}.rab:hover{background:#eef5fc;color:#1c7ed6!important}
+.rab:hover{color:#f76707;border-color:#f76707;background:#fff4e6}.rab.add:hover{color:#00b4ec;border-color:#00b4ec;background:#e3f8fe}
 /* 목록에서 바로 수정: 선택한 줄의 칸을 누르면 입력칸으로 */
 .it.on [data-f]{cursor:text;border-radius:4px;min-height:22px}
 @media (min-width:901px){   /* PC: 아이콘 칸은 클릭 → 수정창, 글자 칸은 더블클릭 → 바로 수정 */
@@ -640,6 +641,8 @@ select{font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);
 .rsum.r4{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(max-content,1.9fr)}
 .rsum.r4 b{font-size:18px;white-space:nowrap}
 .dhd.sumhd .rhb{flex:none;height:37px;min-height:37px;padding:0 14px;font-size:13px;box-sizing:border-box;white-space:nowrap}
+.dhd.sumhd{gap:6px}
+.dhd.sumhd h2{margin-right:auto}
 .dhd.sumhd .wx{height:37px;min-height:37px;box-sizing:border-box;overflow:hidden}   /* 날짜 버튼(37px)과 같은 높이 */
 .dhd.sumhd .wx .wxi svg,.dhd.sumhd .wx .wxi .ic{width:20px;height:20px}
 @media (max-width:600px){.rsum.r4{grid-template-columns:repeat(3,minmax(0,1fr))}.rsum.r4 .cost{grid-column:1/-1}}
@@ -2916,7 +2919,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         '<div class="cells"><span class="c c-tr" data-f="transport">' + tr + '</span>' +
         '<span class="c c-memo" data-f="detail" title="' + esc(memo) + '">' + esc(memo) + '</span><span class="c c-meal" data-f="meal">' + meal + '</span></div>' + amtCell(i) +
         (sel ? '<span class="racts"><button class="rab" data-act="edit-item" data-id="' + esc(i.item_id) + '" title="수정" aria-label="수정">' + ico('edit') + '</button>' +
-          (i.parent_id ? '<i></i>' : '<button class="rab" data-act="add-sub" data-id="' + esc(i.item_id) + '" title="하부일정 추가" aria-label="하부일정 추가">' + ico('plus') + '</button>') + '</span>' : '') + '</div>';
+          (i.parent_id ? '<i></i>' : '<button class="rab add" data-act="add-sub" data-id="' + esc(i.item_id) + '" title="하부일정 추가" aria-label="하부일정 추가">' + ico('plus') + '</button>') + '</span>' : '') + '</div>';
   }
 
   /* ☆ 버킷리스트: 숙소·출발지·이동 일정은 빼고. ★ = 버킷에 연결됨 */
@@ -3282,7 +3285,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       segs.push({ a: pts[k - 1].p, b: pts[k].p, km: d });
     }
     var all = S.data.items.filter(function (i) { return dayOf(i) === date && i.status !== '취소'; });
-    var done = all.filter(function (i) { return i.status === '완료'; }).length;
+    var done = pts.filter(function (x) { return x.items.every(function (i) { return i.status === '완료'; }); }).length;   // 완료 = 지도 번호 기준 (묶인 일정이 다 완료면 1곳)
     var byC = {}, ord = [];   // 그날 비용 합계 (취소 뺀 일정의 비용, 통화별)
     all.forEach(function (i) { costsOf(i).forEach(function (c) { if (c.amount === '') return; var u = c.currency || 'KRW'; if (!(u in byC)) { byC[u] = 0; ord.push(u); } byC[u] += num(c.amount); }); });
     var gUrl = '';
@@ -3295,14 +3298,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var lazy = pts.length && window.innerWidth < 900 && !onWifi();   // 폰 모바일 데이터: 눌러야 지도 (로밍 데이터 아끼기)
     var ph = isPhone();   // 머리줄(날씨 옆)에 들어가는 버튼: 폰은 짧게
     var hd = (pts.length >= 3 ? '<button class="btn sub rhb" data-act="opt">🧭 ' + (ph ? '최적화' : '동선 최적화') + '</button>' : '') +
-      (gUrl ? '<a class="btn rhb" target="_blank" rel="noopener" href="' + esc(gUrl) + '">' + (ph ? '구글맵' : '구글맵 열기') + '</a>' : '');
+      (gUrl ? '<a class="btn rhb" target="_blank" rel="noopener" href="' + esc(gUrl) + '">' + (ph ? '구글맵' : '구글맵 경로') + '</a>' : '');
     var h = (pts.length ? (lazy ? '<button type="button" class="mapph" id="rmapBtn">🗺 지도 보기</button><div id="rmap" class="rmap" hidden></div>' : '<div id="rmap" class="rmap"></div>') +
         '<div class="rleg"><span>선은 장소 사이 직선입니다</span></div>'
         : '<div class="empty">위치가 등록된 일정이 없습니다. 일정의 장소를 지도에서 선택해 두면 지도에 나타납니다.</div>') +
       '<div class="rsum r4">' +
         '<div><b>' + kmText(total) + '</b><span>이동 거리 (직선)</span></div>' +
         '<div><b>' + pts.length + '곳</b><span>들르는 곳</span></div>' +
-        '<div><b>' + done + '/' + all.length + '</b><span>완료</span></div>' +
+        '<div><b>' + done + '/' + pts.length + '</b><span>완료</span></div>' +
         '<div class="cost"><b>' + (ord.length ? ord.map(function (u) { return esc(money(byC[u], u)); }).join(' + ') : '—') + '</b><span>비용 합계</span></div></div>' +
       (S.opt && S.opt.day === date
         ? '<div class="optbox"><b>동선 최적화 제안</b> 직선 거리 ' + kmText(S.opt.before) + ' → <b>' + kmText(S.opt.after) + '</b> (' + kmText(S.opt.before - S.opt.after) + ' 줄어듦) · ' + S.opt.moved + '개 일정 순서 변경' +
@@ -3477,7 +3480,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   /* ---------- 여행 중 「내 주변」 지도 (OpenStreetMap)
      내 위치 · 오늘 일정 번호(다음 일정 진하게, 내 위치에서 점선) · 주변 버킷 ★
-     핀을 누르면 아래 카드가 그 장소로 → [구글맵에서 보기] [길찾기] (버킷이면 [+ 일정]) ---------- */
+     핀을 누르면 아래 카드가 그 장소로 → [구글맵 보기] [길찾기] (버킷이면 [+ 일정]) ---------- */
   var NM = { open: false, map: null, sel: null, r: 3, t: null, me: null, acc: null, line: null, lay: null };
   function nmOn() {   // 날짜가 정해진 여행이면 언제나 (여행 전에도 미리 볼 수 있게)
     var t = S.data && S.data.trip; return !!(t && t.start_date);
@@ -3622,14 +3625,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var p = resolvePlace(i), pt = ptOf(i), no = routeNo(i);
       e.innerHTML = '<div class="nmct"><span class="nmn sm' + (i.status === '완료' ? ' done' : '') + '">' + (no || '·') + '</span><b>' + esc(i.title || (p && p.name) || '') + '</b>' +
         (i.time ? '<span class="meta">' + esc(i.time) + '</span>' : '') + '<span class="nmd">' + nmDist(pt) + '</span></div>' +
-        '<div class="nmcb"><a class="btn sub" target="_blank" rel="noopener" href="' + esc((p && p.gmap_url) || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p ? query(p) : pt.lat + ',' + pt.lng))) + '">구글맵에서 보기</a>' +
+        '<div class="nmcb"><a class="btn sub" target="_blank" rel="noopener" href="' + esc((p && p.gmap_url) || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p ? query(p) : pt.lat + ',' + pt.lng))) + '">구글맵 보기</a>' +
         '<a class="btn" target="_blank" rel="noopener" href="' + esc(IS_PC ? (prevDirUrl(i) || gdir(pt, p)) : gdir(pt, p)) + '">' + (IS_PC ? '길찾기 (앞 일정에서)' : '길찾기') + '</a></div>';
     } else {
       var b = ((ST.data && ST.data.bucket) || []).filter(function (x) { return String(x.bucket_id) === sel.id; })[0]; if (!b) { e.innerHTML = ''; return; }
       var bp = { lat: parseFloat(b.lat), lng: parseFloat(b.lng) };
       var gq = b.gmap_url || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((b.name_local || b.title) + (b.address ? ' ' + b.address : '')));
       e.innerHTML = '<div class="nmct"><span class="nmb sm" style="--bc:' + (NM_TOP[b.topic] || '#f59f00') + '">★</span><b>' + esc(b.title) + '</b><span class="meta">' + esc(b.topic || '버킷') + '</span><span class="nmd">' + nmDist(bp) + '</span></div>' +
-        '<div class="nmcb"><a class="btn sub" target="_blank" rel="noopener" href="' + esc(gq) + '">구글맵에서 보기</a>' +
+        '<div class="nmcb"><a class="btn sub" target="_blank" rel="noopener" href="' + esc(gq) + '">구글맵 보기</a>' +
         '<a class="btn" target="_blank" rel="noopener" href="' + gdir(bp, { name_local: b.name_local, name: b.title, address: b.address, region: b.region }) + '">길찾기</a><button type="button" class="btn sub" data-nm-add="' + esc(b.bucket_id) + '">+ 일정</button></div>';
     }
   }
@@ -4633,7 +4636,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           return (IS_PC ? '' : '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(gDest(p)) + '" title="내 위치에서 길찾기">길찾기</a>') +
             (pu ? '<a class="btn' + (IS_PC ? '' : ' sub') + '" target="_blank" rel="noopener" href="' + esc(pu) + '" title="' + esc(fr.name + ' → ' + (i.title || p.name)) + '">' + (IS_PC ? '길찾기 (앞 일정에서)' : '앞 일정에서') + '</a>' : '');
         })() +
-        '<a class="btn sub" target="_blank" rel="noopener" href="' + esc(p.gmap_url || ('https://www.google.com/maps/search/?api=1&query=' + ue)) + '">' + (IS_PC ? '구글맵에서 보기' : '구글맵') + '</a>' +
+        '<a class="btn sub" target="_blank" rel="noopener" href="' + esc(p.gmap_url || ('https://www.google.com/maps/search/?api=1&query=' + ue)) + '">' + (IS_PC ? '구글맵 보기' : '구글맵') + '</a>' +
         (nmOn() ? '<button type="button" class="btn sub" data-nm="' + esc(i.item_id) + '">📍 내 주변</button>' : '') + '</div>' + costBox(i) +
         kv([['장소', p.name], ['현지어', p.name_local], ['분류', p.category], ['지역', p.region], ['주소', p.address],
             ['영업시간', p.hours], ['체크인', p.checkin_time], ['체크아웃', p.checkout_time], ['전화', p.phone], ['메모', p.memo]]);
