@@ -1561,6 +1561,10 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .wxh .wh b{font-size:11px;color:#343a40}.wxh .wh .wi .ic,.wxh .wh .wi svg{width:18px;height:18px}.wxh .wh .wt{font-weight:700;font-size:12px;color:#212529}
 .wxh .wh .wp{color:#1c7ed6;min-height:13px}.wxh .wh .wr{color:#1971c2;font-weight:600;min-height:13px}
 .wxh .wh.wet{background:#e7f1ff;border-color:#a5c8f5}.wxh .wh.snow{background:#eef6ff}
+.rhead:has(.rtotal){align-items:center}
+.rhead .rtotal{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.rhead .rtotal em{font-style:normal;font-size:13px;font-weight:700;letter-spacing:.06em;color:#0094c6;margin-right:4px}
+.rhead .rtotal b{color:#fff;font-size:18px;font-weight:700;background:#00b4ec;padding:6px 14px;line-height:1.3}
 .wxh .wh.nday{box-shadow:inset 2px 0 0 #00b4ec}.wxh .wh.nday b{color:#0094c6}   /* 자정(내일 시작) */
 .dcost{margin:4px 0 16px}.dcost h4{font-size:13px;color:var(--mut);margin:0 0 6px;font-weight:600}
 .dcr{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #e3ebf3;margin-bottom:4px;cursor:pointer}
@@ -4832,7 +4836,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var preK = function (i) { return itemCosts(i, true).reduce(function (s, c) { return s + c.v; }, 0); };
     var preTot = pre.reduce(function (s, i) { return s + preK(i); }, 0);
     var all = done.reduce(function (s, i) { return s + itemKrw(i); }, 0) + stayC.reduce(function (s, c) { return s + c.v; }, 0) + preTot;
-    var h = '<div class="rhead"><span>실행한 일정 <b>' + done.length + '</b>개</span><span class="tot">' + esc(money(all, 'KRW')) + '</span></div>';
+    // 통화별 실제 금액 (원화·엔화 …) + 원화 환산 합계
+    var byC = {}, ord = [], addC = function (u, v) { u = u || 'KRW'; v = num(v); if (!v) return; if (!(u in byC)) { byC[u] = 0; ord.push(u); } byC[u] += v; };
+    done.forEach(function (i) { costsOf(i).forEach(function (c) { if (c.amount !== '' && c.amount != null) addC(c.currency, c.amount); }); });
+    pre.forEach(function (i) { costsOf(i).forEach(function (c) { if (c.paid === 'Y' && c.amount !== '' && c.amount != null) addC(c.currency, c.amount); }); });
+    (d.stays || []).forEach(function (y) { if (y.paid === 'Y') { var t = stayTotal(y); if (t != null) addC(y.currency, t); } });
+    ord.sort(function (x, y) { return x === 'KRW' ? -1 : y === 'KRW' ? 1 : 0; });
+    var unitTxt = function (v, u) { var n = Math.round(v).toLocaleString('ko-KR'); return n + ({ KRW: '원', JPY: '엔', USD: '달러', EUR: '유로', CNY: '위안', TWD: '대만달러' }[u] || ' ' + u); };
+    if (!ord.length) ord = ['KRW'];
+    var h = '<div class="rhead"><span>실행한 일정 <b>' + done.length + '</b>개</span><span class="rtotal"><em>Total</em>' +
+      ord.map(function (u) { return '<b>' + esc(unitTxt(byC[u] || 0, u)) + '</b>'; }).join('') + '</span></div>';
     if ((d.stays || []).length) {
       h += '<div class="rday"><h3>숙박<span class="meta">여행 정보에서 수정</span><span class="tot">' + esc(money(stayC.reduce(function (s, c) { return s + c.v; }, 0), 'KRW')) + '</span></h3>' +
         d.stays.map(function (y) {
