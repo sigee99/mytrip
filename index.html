@@ -1566,6 +1566,8 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .rhead .rtotal em{font-style:normal;font-size:13px;font-weight:700;letter-spacing:.06em;color:#0094c6;margin-right:4px}
 .rhead .rtotal b{color:#fff;font-size:18px;font-weight:700;background:#00b4ec;padding:6px 14px;line-height:1.3}
 .dcost .cedi{flex:none;margin-left:8px;color:#ffc078;display:inline-flex}.dcost .dcr:hover .cedi{color:#f76707}.dcost .cedi .ic{width:13px;height:13px}
+.dcost .cdelx{flex:none;margin-left:6px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #f5d0d0;background:#fff;color:#e8a0a0;cursor:pointer;padding:0;font:inherit;font-size:11px;font-weight:700}
+.dcost .cdelx .ic{width:13px;height:13px}.dcost .cdelx:hover{color:#c92a2a;border-color:#c92a2a;background:#fff5f5}.dcost .cdelx.sure{width:auto;padding:0 8px;background:#c92a2a;border-color:#c92a2a;color:#fff}
 .dcost .dcadd{display:block;width:100%;margin-top:6px;padding:8px;border:1px dashed #9fd9ef;background:#f5fcff;color:#0094c6;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:center}
 .dcost .dcadd:hover{background:#e3f8fe;border-color:#00b4ec}
 .cedit{border:1px solid #00b4ec;background:#f5fcff;padding:10px;margin:6px 0;display:flex;flex-direction:column;gap:8px}
@@ -2811,7 +2813,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         (c.category ? '<span class="cc" style="--cc:' + (CAT_COL[c.category] || '#868e96') + '">' + esc(c.category) + '</span>' : '') +
         '<span class="ct">' + esc(c.title || c.category || '비용') + '<small>' + esc([c.method_id ? methodNameSafe(c.method_id) : '', pd ? (i.status === '완료' ? '' : '결제 완료') : '예상'].filter(Boolean).join(' · ')) + '</small></span>' +
         '<span class="ca"><b>' + esc(money(c.amount, cur)) + '</b>' + (cur !== 'KRW' && k.v != null ? '<small>≈ ' + esc(money(Math.round(k.v), 'KRW')) + '</small>' : '') + '</span>' +
-        '<span class="cedi" aria-hidden="true">' + ico('edit') + '</span></div>';
+        '<span class="cedi" aria-hidden="true">' + ico('edit') + '</span>' +
+        (S.snap ? '' : '<button type="button" class="cdelx" data-cost-delrow="' + k2 + '" data-id="' + esc(i.item_id) + '" title="삭제" aria-label="비용 삭제">' + ico('trash') + '</button>') + '</div>';
     }).join('');
     var foot = cs.length > 1
       ? '<div class="dct"><span>합계</span><b>' + esc(money(Math.round(tot), 'KRW')) + '</b>' + (anyU && paidT ? '<small>결제 ' + esc(money(Math.round(paidT), 'KRW')) + '</small>' : '') + '</div>' : '';
@@ -2898,6 +2901,15 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }).catch(function (e) { SAVING--; savingMark(); toast('저장 실패: ' + (e.message || e) + ' · 원래대로 되돌립니다'); if (S.trip === trip) reloadPlan(S.sel); });
   }
   document.addEventListener('click', function (e) {
+    var dx = e.target.closest && e.target.closest('[data-cost-delrow]');
+    if (dx) {   // 비용 줄 바로 삭제: 한 번 누르면 「삭제?」, 3초 안에 한 번 더 누르면 지움
+      e.stopPropagation();
+      if (!dx.classList.contains('sure')) { dx.classList.add('sure'); dx.innerHTML = '삭제?'; setTimeout(function () { if (dx.isConnected) { dx.classList.remove('sure'); dx.innerHTML = ico('trash'); } }, 3000); return; }
+      var di = itemById(dx.dataset.id), dk = Number(dx.dataset.costDelrow); if (!di || snapGuard()) return;
+      var dl = costsOf(di).filter(function (x, q) { return q !== dk; }).map(function (x) { var o = {}; for (var q2 in x) o[q2] = x[q2]; return o; });
+      costSaveList(di, dl, '비용을 지웠습니다');
+      return;
+    }
     var nw = e.target.closest && e.target.closest('[data-cost-new]');
     if (nw) { var nid = nw.dataset.costNew; ensureST().then(function () { costEdit(nid, -1); }); return; }
     var r = e.target.closest && e.target.closest('[data-cost-row]'); if (!r) return;
