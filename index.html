@@ -362,6 +362,12 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 .list{container-type:inline-size}
 /* 같은 항목끼리 세로로 줄 맞춤: 체크 | 시간 | 구분 | 일정 | 종류 | 이동수단 | 메모 | 식사 */
 .list .it{grid-template-columns:22px 44px 42px 22px minmax(140px,2fr) 82px minmax(0,1fr) 44px 92px;align-items:center;gap:8px;padding:7px 16px}
+#list .it{grid-template-columns:22px 44px 42px 22px minmax(140px,2fr) 82px minmax(0,1fr) 44px 92px 42px}
+.racts{display:inline-flex;gap:2px;justify-content:flex-end;align-items:center}
+.racts i{width:20px;flex:none}
+.rab{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e3e8ef;background:#fff;color:#adb5bd;cursor:pointer;padding:0;flex:none}
+.rab .ic{width:12px;height:12px}
+.it:hover .rab{color:#5c7cfa;border-color:#c5d0e6}.rab:hover{background:#eef5fc;color:#1c7ed6!important}
 /* 목록에서 바로 수정: 선택한 줄의 칸을 누르면 입력칸으로 */
 .it.on [data-f]{cursor:text;border-radius:4px;min-height:22px}
 @media (min-width:901px){   /* PC: 아이콘 칸은 클릭 → 수정창, 글자 칸은 더블클릭 → 바로 수정 */
@@ -475,6 +481,8 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 .cico.tr{color:#1c7ed6;opacity:1}
 @container (max-width:560px){
   .list .it{grid-template-columns:22px 42px 36px 20px minmax(0,1fr) auto;align-items:start;padding:7px 10px;gap:6px}
+  #list .it{grid-template-columns:22px 42px 36px 20px minmax(0,1fr) auto 42px}
+  #list .it > .racts{grid-column:7;grid-row:1}
   .list .it.child,.list .it.child.on{padding-left:10px}
   .cells{grid-column:5/6;grid-row:2;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
   .cells:not(:has(.c:not(:empty))){display:none}
@@ -2906,7 +2914,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           ((S.data.photoCnt || {})[i.item_id] ? '<span class="phc" data-ph-item="' + esc(i.item_id) + '">' + ico('camera') + S.data.photoCnt[i.item_id] + '</span>' : '') + '</span>' + starBtn(i) + '</span>' +
           (!i.parent_id && i.status !== '완료' && i.place_id !== '@depart' ? gd(ptOf(i)) : '') + was + '</div>' +
         '<div class="cells"><span class="c c-tr" data-f="transport">' + tr + '</span>' +
-        '<span class="c c-memo" data-f="detail" title="' + esc(memo) + '">' + esc(memo) + '</span><span class="c c-meal" data-f="meal">' + meal + '</span></div>' + amtCell(i) + '</div>';
+        '<span class="c c-memo" data-f="detail" title="' + esc(memo) + '">' + esc(memo) + '</span><span class="c c-meal" data-f="meal">' + meal + '</span></div>' + amtCell(i) +
+        (sel ? '<span class="racts"><button class="rab" data-act="edit-item" data-id="' + esc(i.item_id) + '" title="수정" aria-label="수정">' + ico('edit') + '</button>' +
+          (i.parent_id ? '<i></i>' : '<button class="rab" data-act="add-sub" data-id="' + esc(i.item_id) + '" title="하부일정 추가" aria-label="하부일정 추가">' + ico('plus') + '</button>') + '</span>' : '') + '</div>';
   }
 
   /* ☆ 버킷리스트: 숙소·출발지·이동 일정은 빼고. ★ = 버킷에 연결됨 */
@@ -6522,6 +6532,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (a === 'opt-apply') return applyOptimize();
       if (a === 'opt-cancel') { S.opt = null; return renderDetail(); }
       if (a === 'route') { S.sel = null; S.sum = true; hpush('sum'); renderList(); renderDetail(); return; }   // 동선 = 하루 요약
+      if (a === 'add-sub') {   // 목록 ＋: 이 주일정의 하부일정 맨 뒤에 붙임
+        var mm = itemById(id); if (!mm) return;
+        var kids = S.data.items.filter(function (x) { return String(x.parent_id) === String(mm.item_id); }).sort(function (x, y) { return (Number(x.seq) || 0) - (Number(y.seq) || 0); });
+        var after = kids.length ? kids[kids.length - 1].item_id : mm.item_id;
+        return ensureST().then(function () { openForm('plan_items', null, { trip_id: S.trip, date: mm.date, seq: newSeq(after), parent_id: mm.item_id }); });
+      }
       if (a === 'edit-item') return ensureST().then(function () { openForm('plan_items', id, { trip_id: S.trip }); });
       if (a === 'add-after' || a === 'add-day') {
         var base = a === 'add-after' ? itemById(id) : null;
