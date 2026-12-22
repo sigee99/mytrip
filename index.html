@@ -1565,6 +1565,19 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .rhead .rtotal{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
 .rhead .rtotal em{font-style:normal;font-size:13px;font-weight:700;letter-spacing:.06em;color:#0094c6;margin-right:4px}
 .rhead .rtotal b{color:#fff;font-size:18px;font-weight:700;background:#00b4ec;padding:6px 14px;line-height:1.3}
+.dcost .cedi{flex:none;margin-left:8px;color:#ffc078;display:inline-flex}.dcost .dcr:hover .cedi{color:#f76707}.dcost .cedi .ic{width:13px;height:13px}
+.dcost .dcadd{display:block;width:100%;margin-top:6px;padding:8px;border:1px dashed #9fd9ef;background:#f5fcff;color:#0094c6;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:center}
+.dcost .dcadd:hover{background:#e3f8fe;border-color:#00b4ec}
+.cedit{border:1px solid #00b4ec;background:#f5fcff;padding:10px;margin:6px 0;display:flex;flex-direction:column;gap:8px}
+.cedit .rcpt{margin:0}
+.cedit .ce1,.cedit .ce2,.cedit .ce3,.cedit .ce4{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cedit select,.cedit input[type=text]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #cfd5de;background:#fff;min-width:0}
+.cedit #cfCat{flex:0 0 110px}.cedit #cfT{flex:1 1 160px}.cedit #cfA{flex:1 1 110px;text-align:right}.cedit #cfC{flex:0 0 76px}.cedit #cfM{flex:1 1 140px}
+.cedit .cfpaid{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#495057;cursor:pointer}
+.cedit .cfk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#495057;margin-left:auto}.cedit .cfk input{width:130px;text-align:right}
+.cedit .ce4 .sp{flex:1}.cedit .ce4 .btn{padding:6px 14px}
+.cedit .del{color:#c92a2a;border-color:#f1c4c4}.cedit .del.sure{background:#c92a2a;color:#fff;border-color:#c92a2a}.cedit .del .ic{width:13px;height:13px;margin-right:4px}
+.cedit .err{color:#c92a2a;font-size:12.5px}
 .nsrc{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:-2px;opacity:.85}.nsrc svg{flex:none}
 .nsrc.big{font-size:12px;font-weight:600;color:#37352f;background:#f7f6f3;border:1px solid #e3e2de;padding:2px 8px 2px 5px;margin-left:8px;opacity:1;vertical-align:middle}
 .wxh .wh.nday{box-shadow:inset 2px 0 0 #00b4ec}.wxh .wh.nday b{color:#0094c6}   /* 자정(내일 시작) */
@@ -2782,28 +2795,114 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       order.map(function (u) { return esc(num(by[u]).toLocaleString('ko-KR')) + '<span class="u">' + esc(u) + '</span>'; }).join(' + ') +
       '</span>';   // 여러 건이면 마우스를 올렸을 때 내역이 보임 (건수 표시는 줄 맞춤 때문에 뺌)
   }
-  /* 일정 상세의 비용 목록: 결제된 것(일정 완료 또는 결제 완료)은 진하게, 아직이면 흐리게 「예상」. 누르면 그 줄 수정 */
+  /* 일정 상세의 비용 목록: 결제된 것(일정 완료 또는 결제 완료)은 진하게, 아직이면 흐리게 「예상」.
+   *  줄을 누르면 그 자리에서 고치기 · 맨 아래 「+ 비용 추가」 (팝업 없이) — CE = 지금 펼친 줄 (idx -1 = 새 비용) */
+  var CE = { id: '', idx: null };
   function costBox(i) {
-    var cs = costsOf(i).filter(function (c) { return c.amount !== '' && c.amount != null; });
-    if (!cs.length) return '';
+    var all = costsOf(i), cs = all.filter(function (c) { return c.amount !== '' && c.amount != null; });
+    var open = CE.id === String(i.item_id) ? CE.idx : null;
     var tot = 0, paidT = 0, anyU = false;
     var rows = cs.map(function (c) {
       var cur = c.currency || 'KRW', k = costKrwOf(c), pd = costPaid(i, c), v = k.v || 0;
       tot += v; if (pd) paidT += v; else anyU = true;
-      var k2 = costsOf(i).indexOf(c);
-      return '<div class="dcr' + (pd ? ' pd' : ' est') + '" data-cost-row="' + k2 + '" data-id="' + esc(i.item_id) + '" role="button" tabindex="0">' +
+      var k2 = all.indexOf(c);
+      if (open === k2) return costEditor(i, c, k2);
+      return '<div class="dcr' + (pd ? ' pd' : ' est') + '" data-cost-row="' + k2 + '" data-id="' + esc(i.item_id) + '" role="button" tabindex="0" title="눌러서 고치기">' +
         (c.category ? '<span class="cc" style="--cc:' + (CAT_COL[c.category] || '#868e96') + '">' + esc(c.category) + '</span>' : '') +
         '<span class="ct">' + esc(c.title || c.category || '비용') + '<small>' + esc([c.method_id ? methodNameSafe(c.method_id) : '', pd ? (i.status === '완료' ? '' : '결제 완료') : '예상'].filter(Boolean).join(' · ')) + '</small></span>' +
-        '<span class="ca"><b>' + esc(money(c.amount, cur)) + '</b>' + (cur !== 'KRW' && k.v != null ? '<small>≈ ' + esc(money(Math.round(k.v), 'KRW')) + '</small>' : '') + '</span></div>';
+        '<span class="ca"><b>' + esc(money(c.amount, cur)) + '</b>' + (cur !== 'KRW' && k.v != null ? '<small>≈ ' + esc(money(Math.round(k.v), 'KRW')) + '</small>' : '') + '</span>' +
+        '<span class="cedi" aria-hidden="true">' + ico('edit') + '</span></div>';
     }).join('');
     var foot = cs.length > 1
       ? '<div class="dct"><span>합계</span><b>' + esc(money(Math.round(tot), 'KRW')) + '</b>' + (anyU && paidT ? '<small>결제 ' + esc(money(Math.round(paidT), 'KRW')) + '</small>' : '') + '</div>' : '';
-    return '<div class="dcost"><h4>비용</h4>' + rows + foot + '</div>';
+    var add = open === -1 ? costEditor(i, null, -1) : (S.snap ? '' : '<button type="button" class="dcadd" data-cost-new="' + esc(i.item_id) + '">+ 비용 추가</button>');
+    return '<div class="dcost" data-cbox="' + esc(i.item_id) + '"><h4>비용</h4>' + rows + foot + add + '</div>';
+  }
+  function costEditor(i, c, k) {   // 펼친 입력 줄 (아이디는 영수증 읽기 기능이 쓰는 이름 그대로: cfT·cfA·cfC·cfM)
+    var cur = c && c.currency || 'KRW';
+    return '<div class="cedit" id="cedit" data-k="' + k + '">' + rcptBox() +
+      '<div class="ce1"><select id="cfCat" aria-label="비용 구분"></select><input type="text" id="cfT" placeholder="내용 (예: 입장료)" aria-label="내용"></div>' +
+      '<div class="ce2"><input type="text" id="cfA" class="amt" inputmode="decimal" placeholder="금액" aria-label="금액"><select id="cfC" class="ccur" aria-label="통화"></select><select id="cfM" aria-label="결제수단"></select></div>' +
+      '<div class="ce3"><label class="cfpaid"><input type="checkbox" id="cfP"> 결제 완료</label>' +
+      (c && c.cost_id && cur !== 'KRW' ? '<label class="cfk">원화 청구액 <input type="text" id="cfK" class="amt" inputmode="decimal" placeholder="카드 명세서 금액" value="' + esc(c.krw_billed === '' || c.krw_billed == null ? '' : fmtAmt(c.krw_billed)) + '"></label>' : '') + '</div>' +
+      '<div class="ce4">' + (k >= 0 ? '<button type="button" class="btn sub del" id="cfDel">' + ico('trash') + '삭제</button>' : '') +
+      '<span class="sp"></span><button type="button" class="btn sub" id="cfCancel">취소</button><button type="button" class="btn" id="cfSave">저장</button></div>' +
+      '<div class="err" id="mcErr"></div></div>';
+  }
+  function costEdit(id, idx) {
+    var i = itemById(id); if (!i || snapGuard()) return;
+    CE = { id: String(id), idx: idx };
+    if (String(S.sel) !== String(id)) selectItem(String(id)); else costRedraw(i);
+    var bx = document.querySelector('.dcost[data-cbox]'), ed = $('cedit');
+    if (ed) { costWire(i); ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); setTimeout(function () { if ($('cfA')) $('cfA').focus(); }, 50); }
+    else if (bx) bx.scrollIntoView({ block: 'nearest' });
+  }
+  function costRedraw(i) {
+    var bx = document.querySelector('.dcost[data-cbox="' + String(i.item_id) + '"]');
+    if (bx) bx.outerHTML = costBox(i);
+  }
+  function costClose(i) { CE = { id: '', idx: null }; costRedraw(i); }
+  function costWire(i) {
+    var all = costsOf(i), k = CE.idx, c = k >= 0 ? all[k] : null;
+    var cats = (ST.data.codes && ST.data.codes.cost_category) || ['숙박', '교통', '식비', '쇼핑', '입장료', '기타'];
+    var defCat = (KD() && kCost(i.kind, i.sub)) || KIND2CAT[i.kind] || ({ '방문': '입장료', '관광': '입장료', '체험': '입장료' })[i.kind] || '기타';
+    if (cats.indexOf(defCat) < 0) defCat = cats[0];
+    var tc = tripCurs(), curs = tc || (ST.data.codes && ST.data.codes.currency) || ['KRW', 'JPY'];
+    var opts = function (arr, v, blank) { return (blank ? '<option value="">' + blank + '</option>' : '') + arr.map(function (x) { var val = Array.isArray(x) ? x[0] : x, lab = Array.isArray(x) ? x[1] : x; return '<option value="' + esc(val) + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + esc(lab) + '</option>'; }).join(''); };
+    var mlist = (ST.data.methods || []).filter(function (m) { return (m.active !== 'N' && methodFits(m, tc)) || (c && String(m.method_id) === String(c.method_id)); }).map(function (m) { return [m.method_id, m.name]; });
+    var last = all[all.length - 1] || {};
+    var cat = c && c.category || defCat;
+    $('cfCat').innerHTML = opts(cats.indexOf(cat) < 0 ? cats.concat([cat]) : cats, cat);
+    $('cfT').value = c && c.title && c.title !== c.category ? c.title : '';
+    $('cfA').value = c && c.amount !== '' && c.amount != null ? fmtAmt(c.amount) : '';
+    var cu = c && c.currency || last.currency || (tc ? tc[tc.length - 1] : '') || (S.data.trip && S.data.trip.currency) || lastCur();
+    $('cfC').innerHTML = opts(curs.indexOf(cu) < 0 ? curs.concat([cu]) : curs, cu);
+    $('cfC').disabled = curs.length < 2 && curs[0] === cu;
+    $('cfM').innerHTML = opts(mlist, c ? c.method_id || '' : (last.method_id || ''), '결제수단') + cashOpt(tc);
+    $('cfP').checked = !!(c && c.paid === 'Y');
+    rcInit(i.item_id);
+    $('cfCancel').onclick = function () { costClose(i); };
+    $('cfSave').onclick = function () {
+      var a = unAmt($('cfA').value), t = $('cfT').value.trim();
+      if (a === '') { $('mcErr').textContent = '금액을 넣으세요.'; $('cfA').focus(); return; }
+      var n = { title: t || $('cfCat').value, amount: Number(a), currency: $('cfC').value, method_id: $('cfM').value, category: $('cfCat').value, paid: $('cfP').checked ? 'Y' : '' };
+      var list = all.map(function (x) { var o = {}; for (var q in x) o[q] = x[q]; return o; });
+      if (c) { n.cost_id = c.cost_id; n.krw_billed = c.krw_billed; list[k] = n; } else list.push(n);
+      var kb = $('cfK') ? unAmt($('cfK').value) : null;
+      costSaveList(i, list, c ? '비용을 고쳤습니다' : '비용을 저장했습니다',
+        c && kb !== null && String(kb) !== String(c.krw_billed === null || c.krw_billed === undefined ? '' : c.krw_billed) && n.amount === Number(c.amount) && n.currency === c.currency ? { id: c.cost_id, v: kb } : null);
+    };
+    if ($('cfDel')) $('cfDel').onclick = function () {
+      var d = $('cfDel');
+      if (!d.classList.contains('sure')) { d.classList.add('sure'); d.innerHTML = ico('trash') + '지울까요? 한 번 더'; setTimeout(function () { if (d.isConnected) { d.classList.remove('sure'); d.innerHTML = ico('trash') + '삭제'; } }, 3000); return; }
+      var list = all.filter(function (x, q) { return q !== k; }).map(function (x) { var o = {}; for (var q2 in x) o[q2] = x[q2]; return o; });
+      costSaveList(i, list, '비용을 지웠습니다');
+    };
+    $('cedit').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); $('cfSave').click(); } if (e.key === 'Escape') costClose(i); });
+  }
+  function costSaveList(i, list, msg, krw) {   // 화면 먼저 반영, 서버는 뒤에서 (예전 비용 창과 같은 방식)
+    var trip = S.trip, iid = String(i.item_id);
+    var pendLast = list[list.length - 1];
+    S.data.costs = (S.data.costs || []).filter(function (c) { return String(c.item_id) !== iid; })
+      .concat(list.map(function (c, k) { var o = {}; for (var x in c) o[x] = c[x]; o.item_id = iid; o.trip_id = trip; o.cost_id = c.cost_id || (iid + '_c' + k); return o; }));
+    CE = { id: '', idx: null };
+    applyPlan(S.data, iid); SAVING++; savingMark();
+    call('savePlanItemLoad', { item_id: i.item_id, trip_id: trip }, list.map(function (c) {
+      return { cost_id: /_c\d+$/.test(c.cost_id || '') ? '' : (c.cost_id || ''), title: c.title, amount: Number(c.amount), currency: c.currency, method_id: c.method_id || '', category: c.category || '', paid: c.paid === 'Y' ? 'Y' : '' };
+    })).then(function (r) {
+      var after = krw ? call('setKrwBilled', 'costs', krw.id, krw.v === '' ? '' : Number(krw.v)).then(function () { return call('getTripPlan', trip); }) : Promise.resolve(r.plan);
+      return after.then(function (plan) {
+        SAVING--; savingMark(); toast(msg); ST.stale = true; rcUploadPend(iid, pendLast);
+        if (S.trip === trip) applyPlan(plan, S.sel); else S.plans[trip] = plan;
+      });
+    }).catch(function (e) { SAVING--; savingMark(); toast('저장 실패: ' + (e.message || e) + ' · 원래대로 되돌립니다'); if (S.trip === trip) reloadPlan(S.sel); });
   }
   document.addEventListener('click', function (e) {
+    var nw = e.target.closest && e.target.closest('[data-cost-new]');
+    if (nw) { var nid = nw.dataset.costNew; ensureST().then(function () { costEdit(nid, -1); }); return; }
     var r = e.target.closest && e.target.closest('[data-cost-row]'); if (!r) return;
     var id = r.dataset.id, k = Number(r.dataset.costRow);
-    ensureST().then(function () { costPop(id, k); });
+    ensureST().then(function () { costEdit(id, k); });
   });
   function methodNameSafe(id) { return ST.data ? methodName(id) : id; }
   /* 비용 한 줄 → 원화 (정산의 원화 청구액 > 원화 > 지갑 환율 > 전체 평균 환율(예상)) */
@@ -4710,6 +4809,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     $('routeBtn').classList.remove('on');
     if (RM.map) { RM.map.remove(); RM.map = null; }
     var i = S.data && S.data.items.filter(function (x) { return String(x.item_id) === S.sel; })[0];
+    if (!i || CE.id !== String(i.item_id) || !ST.data) CE = { id: '', idx: null };   // 다른 일정으로 가면 펼친 비용 줄 닫기
     if (!i) {
       if (S.data && S.day) return renderDaySummary(box);
       box.classList.remove('open');
@@ -4754,6 +4854,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       '<button class="btn" data-act="photo-pop" data-id="' + iid + '">' + ico('camera') + '사진<b id="phCnt">' + (pc ? ' ' + pc : '') + '</b></button>' +
       '<input type="file" accept="image/*" multiple hidden id="phIn" data-photo-item="' + iid + '"></div>';
     box.innerHTML = h;
+    if ($('cedit')) costWire(i);   // 비용 줄을 펼친 채로 다시 그렸으면 입력 칸 다시 연결
     if (spk) stayPhLoad(spk);
     box.classList.add('open');
     box.scrollTop = 0;
@@ -6767,7 +6868,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           toast('삭제했습니다'); S.sel = ''; ST.stale = true; return reloadPlan();
         }).catch(function (x) { toast('삭제 실패: ' + (x.message || x)); act.disabled = false; act.classList.remove('sure'); });
       }
-      if (a === 'cost-pop') return ensureST().then(function () { costPop(id); });
+      if (a === 'cost-pop') return ensureST().then(function () {   // 목록 금액·하단 「비용」: 상세의 비용 칸으로 (비용이 없으면 새 입력 줄을 바로 펼침)
+        var it = itemById(id); if (!it) return;
+        var has = costsOf(it).some(function (c) { return c.amount !== '' && c.amount != null; });
+        if (has && String(S.sel) !== String(id)) { selectItem(String(id)); var bx = document.querySelector('.dcost[data-cbox]'); if (bx) bx.scrollIntoView({ block: 'nearest' }); return; }
+        costEdit(id, -1);
+      });
       if (a === 'photo-pop') return photoPop(id);
       if (a === 'bkstar') { var si = itemById(id); return si && si.bucket_id ? toggleStar(id) : starPick(act, id); }
       if (a === 'done') return setStatus(id, '완료');
