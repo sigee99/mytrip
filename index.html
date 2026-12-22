@@ -3252,16 +3252,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   function renderRoute(box) {
     var rp = routePts(S.day), items = rp.items, pts = rp.pts, nopos = rp.nopos;
-    var total = 0, doneKm = 0, segs = [];
+    var total = 0, segs = [];
     for (var k = 1; k < pts.length; k++) {
-      var d = kmBetween(pts[k - 1].p, pts[k].p), done = pts[k].items.every(function (x) { return x.status === '완료'; });
-      total += d; if (done) doneKm += d;
-      segs.push({ a: pts[k - 1].p, b: pts[k].p, km: d, done: done });
+      var d = kmBetween(pts[k - 1].p, pts[k].p);
+      total += d;
+      segs.push({ a: pts[k - 1].p, b: pts[k].p, km: d });
     }
-    var stayKinds = ['방문', '식사', '쇼핑', '숙박'];
-    var stay = items.filter(function (i) { return i.event === '체류' || stayKinds.indexOf(i.kind) >= 0; }).length;
-    var pass = items.filter(function (i) { return i.kind === '이동' || i.event === '환승'; }).length;
-    var doneCnt = items.filter(function (i) { return i.status === '완료'; }).length;
+    // 그날 비용 합계 (하루 요약과 같은 계산: 취소 뺀 일정의 비용, 통화별)
+    var byC = {}, ord = [];
+    S.data.items.filter(function (i) { return dayOf(i) === S.day && i.status !== '취소'; }).forEach(function (i) {
+      costsOf(i).forEach(function (c) { if (c.amount === '') return; var u = c.currency || 'KRW'; if (!(u in byC)) { byC[u] = 0; ord.push(u); } byC[u] += num(c.amount); });
+    });
 
     var gUrl = '';
     if (pts.length >= 2) {
@@ -3272,14 +3273,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }
     var h = backBtn() + '<h2>' + esc(dlabel(S.day)) + ' 동선</h2>' +
       (pts.length ? '<div id="rmap" class="rmap"></div>' : '<div class="empty">위치가 등록된 일정이 없습니다. 일정의 장소를 지도에서 선택해 두면 동선에 나타납니다.</div>') +
-      '<div class="rleg"><span><i></i>실행한 구간</span><span><i class="pl"></i>예정 구간</span><span>선은 장소 사이 직선입니다</span></div>' +
+      '<div class="rleg"><span>선은 장소 사이 직선입니다</span></div>' +
       '<div class="rsum">' +
-        '<div><b>' + kmText(total) + '</b><span>전체 이동 거리 (직선)</span></div>' +
-        '<div><b>' + kmText(doneKm) + '</b><span>이동한 거리</span></div>' +
-        '<div><b>' + pts.length + '곳</b><span>들르는 곳 (지도 표시)</span></div>' +
-        '<div><b>' + stay + '곳</b><span>체류 (방문·식사·쇼핑·숙박)</span></div>' +
-        '<div><b>' + pass + '곳</b><span>이동·경유</span></div>' +
-        '<div><b>' + doneCnt + ' / ' + items.length + '</b><span>실행 완료</span></div></div>' +
+        '<div><b>' + kmText(total) + '</b><span>이동 거리 (직선)</span></div>' +
+        '<div><b>' + pts.length + '곳</b><span>들르는 곳</span></div>' +
+        '<div><b>' + (ord.length ? ord.map(function (u) { return esc(money(byC[u], u)); }).join(' + ') : '—') + '</b><span>비용 합계</span></div></div>' +
       (S.opt && S.opt.day === S.day
         ? '<div class="optbox"><b>동선 최적화 제안</b> 직선 거리 ' + kmText(S.opt.before) + ' → <b>' + kmText(S.opt.after) + '</b> (' + kmText(S.opt.before - S.opt.after) + ' 줄어듦) · ' + S.opt.moved + '개 일정 순서 변경' +
           '<div class="meta">주황 점선이 새 순서입니다. 시간이 있는 일정·숙소는 그대로 둡니다.</div>' +
@@ -3307,7 +3305,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(RM.map);
       segs.forEach(function (sg) {
         L.polyline([[sg.a.lat, sg.a.lng], [sg.b.lat, sg.b.lng]],
-          sg.done ? { color: '#2f9e44', weight: 4, opacity: .9 } : { color: '#1c7ed6', weight: 3, opacity: .8, dashArray: '6 8' }).addTo(RM.map);
+          { color: '#1c7ed6', weight: 4, opacity: .85 }).addTo(RM.map);
       });
       var bounds = [];
       pts.forEach(function (x, n) {
