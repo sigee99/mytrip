@@ -3016,7 +3016,6 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     return '<div class="nextcard" data-nextsel="' + esc(i.item_id) + '"><div class="nl"><i></i>다음 일정</div>' +
       '<div class="nt"><b>' + esc(i.time || '') + '</b>' + esc(i.title || (p && p.name) || '') + '</div>' + gd(pt, true) +
       '<div class="nb">' + (p ? '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(gDest(p)) + '">' + ico('move') + '길찾기</a>' : '') +
-      '<button class="btn sub" data-nm="' + esc(i.item_id) + '">📍 내 주변</button>' +
       '<button class="btn sub" data-act="done" data-id="' + esc(i.item_id) + '">✓ 완료</button></div></div>';
   }
   var KIND_COL = { '카페': '#a0522d', '경유': '#0b7285', '이동': '#1c7ed6', '식사': '#f76707', '숙박': '#4263eb', '방문': '#0ca678', '관광': '#0ca678', '쇼핑': '#7048e8', '체험': '#d6336c' };
@@ -3688,7 +3687,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
      내 위치 · 오늘 일정 번호(다음 일정 진하게, 내 위치에서 점선) · 주변 버킷 ★
      핀을 누르면 아래 카드가 그 장소로 → [구글맵 보기] [길찾기] (버킷이면 [+ 일정]) ---------- */
   var NM = { open: false, map: null, sel: null, r: 3, t: null, me: null, acc: null, line: null, lay: null };
-  function nmOn() {   // 날짜가 정해진 여행이면 언제나 (여행 전에도 미리 볼 수 있게)
+  var REC_OFF = true;   // 구글 추천 장소 · 「📍 내 주변」 끔 (현지에서 거의 안 쓰고 요금이 생길 수 있어서 — 장소는 「구글맵 보기」로)
+  function nmOn() { if (REC_OFF) return false;   // 날짜가 정해진 여행이면 언제나 (여행 전에도 미리 볼 수 있게)
     var t = S.data && S.data.trip; return !!(t && t.start_date);
   }
   function nmDay() {   // 일정에서 열었으면 그 일정의 날, 아니면 오늘(여행 중) 또는 보고 있는 날
@@ -4568,10 +4568,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var rb = routeBlock(date);
     var dps = dayPoints(date);
     var h = '<button class="btn sub back sumback" id="back">← 일정으로</button><div class="dhd sumhd"><h2>' + esc(dlabel(date)) + '</h2>' + rb.hd + '<span class="wx" id="wx"></span></div><div class="wxh" id="wxh" hidden></div>' +
-      rb.html +
+      rb.html + (REC_OFF ? '' :
       '<div class="rech"><h3>추천 장소</h3><span class="recf" id="recf"' + (RECASK[date] ? '' : ' hidden') + '>' + recFilter() + '</span><span class="meta" id="recsrc"></span>' +
       (RECASK[date] ? '<button type="button" class="btn sub recx" data-recclose="' + esc(date) + '">닫기</button>' : '') + '</div><div id="recs" class="recs">' +
-      (dps.length ? '<div class="meta">주변 장소를 찾는 중…</div>' : '<div class="meta">위치가 있는 일정이 없어서 추천할 수 없습니다.</div>') + '</div>';
+      (dps.length ? '<div class="meta">주변 장소를 찾는 중…</div>' : '<div class="meta">위치가 있는 일정이 없어서 추천할 수 없습니다.</div>') + '</div>');
     box.innerHTML = h;
     box.classList.toggle('open', isPhone() && !!S.sum);
     $('back').onclick = function () { S.sum = false; RECASK = {}; box.classList.remove('open'); hpop('sum'); };
@@ -4585,7 +4585,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (!WX[key] || wxStale('d' + key)) call('getWeather', last.lat, last.lng, date).then(function (w) { WX[key] = w; wxKeep('d' + key); put(w); }).catch(function () {});
       loadHourly(last, date, function () { return !S.sel && S.day === date; });
     }
-    if (!dps.length) return;
+    if (!dps.length || REC_OFF) return;
     var draw = function () {
       if (S.sel || S.day !== date || !$('recs')) return;
       var r = REC[date];
@@ -4857,7 +4857,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     } else {
       h += costBox(i) + '<div class="muted">연결된 장소가 없습니다. plan_items 시트의 place_id를 입력하세요.</div>';
     }
-    if (nearOk(i)) h += '<div class="nrec"><div class="rech"><h3>주변 추천</h3><span class="meta" id="nrsrc"></span></div><div id="nrecs" class="recs"><div class="meta">주변 장소를 찾는 중…</div></div></div>';
+    if (!REC_OFF && nearOk(i)) h += '<div class="nrec"><div class="rech"><h3>주변 추천</h3><span class="meta" id="nrsrc"></span></div><div id="nrecs" class="recs"><div class="meta">주변 장소를 찾는 중…</div></div></div>';
     var spid = stayPidOf(i), spk = spid ? stayKey(S.trip, spid) : '';   // 숙소 일정: 여정에 등록한 숙박지 사진을 끌어와 보여 줌 (여기서 올려도 숙박지에 저장)
     if (spk) h += '<div class="phbox">' + stayPhBox(spk, '숙박지 사진') + '</div>';
     // 맨 아래 고정: 비용 · 사진 (누르면 작은 창에서 등록·확인)
