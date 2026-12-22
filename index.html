@@ -1016,6 +1016,7 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .list .it:hover{background:#f5faff}
 .list .it.on{background:#e7f3fe}
 .list .it.child{background:#fafcff}
+.list .it.nrow{background:#f7f3f9}.list .it.nrow:hover{background:#efe7f3}.list .it.nrow.on{background:#e7f3fe}   /* 노션 영수증으로 들어온 일정: 연한 보라 #F7F3F9 */
 .rnum{background:#1c7ed6}
 .rno i{background:#1c7ed6}
 .detail{background:#f7fbff}
@@ -3112,7 +3113,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var org = '';
       var was = '';
       var memo = [i.detail, i.note].filter(Boolean).join(' · ');
-      return '<div class="it' + st + dse + (i.parent_id ? ' child' : '') + (S.nextId === String(i.item_id) ? ' next' : '') + (sel && S.sel === String(i.item_id) ? ' on' : '') + '" data-item="' + esc(i.item_id) + '" tabindex="0">' +
+      return '<div class="it' + st + dse + (i.parent_id ? ' child' : '') + (i.src === 'notion' ? ' nrow' : '') + (S.nextId === String(i.item_id) ? ' next' : '') + (sel && S.sel === String(i.item_id) ? ' on' : '') + '" data-item="' + esc(i.item_id) + '" tabindex="0">' +
         '<button class="ck" data-act="check" data-id="' + esc(i.item_id) + '" aria-label="실행 체크"><i>' + (i.status === '완료' ? '✓' : i.status === '취소' ? '✕' : '') + '</i></button>' +
         '<span class="t" data-f="time">' + (i.parent_id ? esc(i.time || (i.status === '완료' ? i.actual_time : '')) : (esc(i.time || (i.status === '완료' ? i.actual_time : '')) || '—') +
           (dayOf(i) !== i.date ? '<sup class="dd" title="' + esc(dlabel(i.date)) + '">' + (i.date < dayOf(i) ? '-1' : '+1') + '</sup>' : '')) +
