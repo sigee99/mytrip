@@ -3996,8 +3996,21 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function miniClose() { var m = $('mini'); if (m) m.remove(); }
   /* 일정 삭제: 사진이 있어 막히면 → 사진을 다른 일정으로 옮기고 삭제 / 사진도 함께 삭제 / 취소 를 물어봄. 취소하면 reject('cancel') */
+  /* 확인 창 하나: 「삭제」를 누르면 resolve, 취소·닫기면 reject('cancel') */
+  function askMini(title, msg, okLabel) {
+    return new Promise(function (ok, no) {
+      var done = false;
+      var m = miniOpen(title, '<p style="margin:0">' + msg + '</p>',
+        '<span style="flex:1"></span><button type="button" class="btn sub" id="amNo">취소</button><button type="button" class="btn del" id="amOk">' + esc(okLabel || '확인') + '</button>');
+      $('amOk').onclick = function () { done = true; miniClose(); ok(); };
+      $('amNo').onclick = function () { miniClose(); };
+      new MutationObserver(function (ms, ob) { if (!document.body.contains(m)) { ob.disconnect(); if (!done) no(new Error('cancel')); } }).observe(document.body, { childList: true });
+    });
+  }
   function delItem(id) {
-    return call('deleteRow', 'plan_items', id).catch(function (x) {
+    var kids = (S.data.items || []).filter(function (i) { return String(i.parent_id) === String(id); });
+    var first = kids.length ? askMini('하부일정이 있는 일정 삭제', '하부일정 <b>' + kids.length + '개</b>가 주일정으로 변경됩니다. 삭제하시겠습니까?', '삭제') : Promise.resolve();
+    return first.then(function () { return call('deleteItemEx', id, { promote: true }); }).catch(function (x) {
       if (!/사진에서 쓰고/.test(String(x && x.message || x))) throw x;
       return new Promise(function (ok, no) {
         var me = itemById(id) || {}, nm = function (i) { return String(i.title || (resolvePlace(i) || {}).name || ''); };
@@ -4009,7 +4022,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         // 순서: ① 같은 날 노션 일정 중 시간 가까운 것 → ② 같은 날 다른 일정 시간 가까운 순 → ③ 다른 날. 시간 차가 같으면 이름 비슷한 것 먼저
         var grp = function (i) { return i.date === me.date ? (i.src === 'notion' ? 0 : 1) : 2; };
         var gap = function (i) { var m = mins(i); return m == null || m0 == null ? 9999 : Math.abs(m - m0); };
-        var list = (S.data.items || []).filter(function (i) { return String(i.item_id) !== String(id) && String(i.parent_id) !== String(id); })
+        var list = (S.data.items || []).filter(function (i) { return String(i.item_id) !== String(id); })
           .sort(function (x, y) { return grp(x) - grp(y) || gap(x) - gap(y) || sim(y) - sim(x) || String(x.date + x.time).localeCompare(String(y.date + y.time)); });
         var cnt = (S.data.photoCnt || {})[id] || '';
         var opt = list.map(function (i) { return '<option value="' + esc(i.item_id) + '">' + esc(String(i.date || '').slice(5).replace('-', '/') + ' ' + (i.time || '') + ' · ' + nm(i) + (i.src === 'notion' ? ' (노션)' : '')) + '</option>'; }).join('');
@@ -4020,7 +4033,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           '<button type="button" class="btn sub del" id="dmDrop">사진도 함께 삭제</button><span style="flex:1"></span><button type="button" class="btn sub" id="dmNo">취소</button><button type="button" class="btn" id="dmMove"' + (list.length ? '' : ' disabled') + '>옮기고 삭제</button>');
         var done = false, run = function (to, b) {
           b.disabled = true; $('dmErr').textContent = '';
-          call('deleteItemPhotos', id, to).then(function (r) { done = true; miniClose(); ok(r); })
+          call('deleteItemEx', id, { promote: true, moveTo: to, dropPhotos: !to }).then(function (r) { done = true; miniClose(); ok(r); })
             .catch(function (e) { b.disabled = false; $('dmErr').textContent = e.message || e; });
         };
         $('dmMove').onclick = function () { run($('dmTo').value, this); };
