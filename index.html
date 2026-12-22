@@ -534,7 +534,7 @@ span.ev.kd i{font-style:normal;font-weight:500;padding:0 6px 0 5px;border-left:1
 .cxbox>summary::-webkit-details-marker{display:none}
 .cxbox>summary b{color:#495057}.cxbox>summary span{margin-left:auto;font-size:11.5px;color:#adb5bd}
 .cxbox[open]>summary{border-bottom:1px dashed #ced4da}
-.cxl .it .t,.cxl .it .tm,.cxl .it .c-time{visibility:hidden}   /* 취소 일정은 시간 관리 안 함 */
+.cxl .it .t,.cxl .it .tm,.cxl .it .c-time{visibility:hidden}.cxl [data-act="add-sub"]{visibility:hidden}.cxl .it .ttl{font-weight:500;font-size:14px}   /* 취소 일정은 시간 관리 안 함 */
 #tripHead h1.edt{cursor:pointer}
 #tripHead h1.edt:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .pen{font-size:14px;color:var(--mut);margin-left:6px;font-weight:400}
@@ -3018,12 +3018,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     S.nextId = nx ? String(nx.item_id) : '';
     var dm = items.filter(function (i) { return !i.parent_id && i.status !== '취소'; });   // 출발지·도착지 = 그날 맨 위·맨 아래 주일정
     S.dse = { a: dm.length ? String(dm[0].item_id) : '', b: dm.length > 1 ? String(dm[dm.length - 1].item_id) : '' };
-    // 취소한 일정(주일정이 취소면 그 하부일정까지)은 목록에서 빼서 맨 아래 「취소 일정」 묶음으로 (시간 없이, 접어 둠)
-    var cxMain = {}; items.forEach(function (i) { if (!i.parent_id && i.status === '취소') cxMain[String(i.item_id)] = 1; });
-    var isCx = function (i) { return i.status === '취소' || (i.parent_id && cxMain[String(i.parent_id)]); };
+    // 취소한 일정은 목록에서 빼서 맨 아래 「취소 일정」 묶음으로 — 주일정·하부일정 구분 없이 한 줄씩 (시간 없이, 접어 둠)
+    var isCx = function (i) { return i.status === '취소'; };
     var live = items.filter(function (i) { return !isCx(i); }), cx = items.filter(isCx);
     var cxh = cx.length ? '<details class="cxbox"' + (S.cxOpen ? ' open' : '') + '><summary>' + ico('x') + '취소 일정 <b>' + cx.length + '</b><span>계획했지만 하지 않은 일정 · 누르면 펼침</span></summary>' +
-      '<div class="cxl">' + cx.map(function (i) { return rowHtml(i, true); }).join('') + '</div></details>' : '';
+      '<div class="cxl">' + cx.map(function (i) { return rowHtml(Object.assign({}, i, { parent_id: '' }), true); }).join('') + '</div></details>' : '';
     $('list').innerHTML = (nx ? nextCard(nx) : '') + sumb + live.map(function (i) { return rowHtml(i, true); }).join('') + add + cxh;
     var cxd = document.querySelector('#list .cxbox'); if (cxd) cxd.addEventListener('toggle', function () { S.cxOpen = cxd.open; });
     gpsTick(true);
