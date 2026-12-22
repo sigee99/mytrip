@@ -3096,8 +3096,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   var PLANE_ILL = '<svg class="ill" viewBox="0 0 120 80" aria-hidden="true"><path d="M8 62c18-14 34 6 52-8s30-30 48-24" fill="none" stroke="#a5d8ff" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round"/>' +
     '<g transform="translate(78 10) rotate(-12)"><path d="M30 2 2 13l11 5 5 11z" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="2" stroke-linejoin="round"/><path d="M30 2 13 18v8l4-4" fill="none" stroke="#1c7ed6" stroke-width="2" stroke-linejoin="round"/></g></svg>';
+  /* 이동수단 아이콘: 「이동」 일정에만 (세부 = 이동수단). 다른 구분은 아이콘 없음 */
+  function viaOf(i) { return KD() ? (kRole(i) === '이동' ? i.sub || i.transport || '' : '') : i.transport || ''; }
   function childIco(i) {   // 하부일정 이름 앞: 이동수단 아이콘, 없으면 활동 아이콘(흐리게)
-    if (i.transport) return '<span class="cico tr" data-f="transport" title="' + esc(i.transport) + '">' + ico(trIco(i.transport)) + '</span>';
+    var tv = viaOf(i);
+    if (tv) return '<span class="cico tr" data-f="transport" title="' + esc(tv) + '">' + ico(trIco(tv)) + '</span>';
     if (KD()) return i.kind ? '<span class="cico" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind) + '">' + ico(kIco(i)) + '</span>' : '';
     var g = gubunOf(i);
     return KIND_ICO[g] && g !== '이동' ? '<span class="cico" style="--kc:' + (KIND_COL[g] || '#adb5bd') + '" title="' + esc(g) + '">' + ico(KIND_ICO[g]) + '</span>' : '';
@@ -3109,7 +3112,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var tr = !kd && i.transport && !i.parent_id ? '<span class="chip tr">' + ico(trIco(i.transport)) + esc(i.transport) + '</span>' : '';   // 하부일정은 이름 앞 아이콘으로
       var meal = !kd && i.meal ? '<span class="chip meal">' + esc(i.meal) + '</span>' : '';
       var dse = sel && !i.parent_id && S.dse ? (S.dse.a === String(i.item_id) ? ' dstart' : S.dse.b === String(i.item_id) ? ' dend' : '') : '';   // 그날 맨 위·맨 아래 주일정 = 출발지·도착지
-      var trIc = kd && !i.parent_id && i.transport && kRole(i) !== '이동' ? '<span class="cico tr" title="' + esc(i.transport) + '로 이동">' + ico(trIco(i.transport)) + '</span>' : '';
+      var tv = kd && !i.parent_id ? viaOf(i) : '';
+      var trIc = tv ? '<span class="cico tr" title="' + esc(tv) + '로 이동">' + ico(trIco(tv)) + '</span>' : '';
       var org = '';
       var was = '';
       var memo = [i.detail, i.note].filter(Boolean).join(' · ');
@@ -6094,7 +6098,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var subs = kSubs(k.value), cur = sb.value;
       sb.innerHTML = kindSubOpts(k.value, subs.some(function (x) { return x.sub === cur; }) ? cur : (kcol === 'kind' && kRole({ kind: k.value }) === '이동' && tr && tr.value && !cur ? tr.value : ''));
       var sf = sb.closest('.fld'); if (sf) sf.hidden = !subs.length && !sb.value;
-      if (tr) { var tf = tr.closest('.fld'); if (tf) { var mv = kRole({ kind: k.value }) === '이동'; tf.hidden = mv; var lb = tf.querySelector('span'); if (lb) lb.textContent = '가는 방법'; } }
+      if (tr) { var tf = tr.closest('.fld'); if (tf) { tf.hidden = true;   /* 가는 방법은 앞의 「이동」 일정 세부로 자동 표시 → 입력 칸 숨김 */ var lb = tf.querySelector('span'); if (lb) lb.textContent = '가는 방법'; } }
     };
     k.addEventListener('change', sync); sync();
   }
