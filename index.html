@@ -2728,6 +2728,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }
   }
   // '@depart' → 여행의 출발지, '@stay' → 그날 숙박지 (체크인~체크아웃 사이)
+  /* 장소를 고르면 일정 이름도 바꿔도 되나: 비었거나, 예전 장소 이름 그대로거나, 새 이름에 들어 있는 말(예: 「우동」 → 「우동 니시키」)이면 */
+  function autoTitleOk(cur, oldNm, newNm) {
+    var k = function (t) { return String(t || '').replace(/\s+/g, '').toLowerCase(); };
+    cur = k(cur);
+    return !cur || cur === k(oldNm) || (!!newNm && k(newNm).indexOf(cur) >= 0 && cur !== k(newNm));
+  }
   function stayName(date) { var y = stayOn(date); return y ? String(y.name || ((S.data.places || {})[y.place_id] || {}).name || '') : ''; }   // 그날 숙박지 이름
   function stayOn(date) {
     var ys = (S.data.stays || []).filter(function (y) { return date >= y.check_in && date <= y.check_out; });
@@ -6299,7 +6305,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         var nm = stayName(el('date').value || S.day), t = el('title');
         if (nm && (!t.value.trim() || t.value === autoNm)) { t.value = nm; autoNm = nm; }
       };
-      el('place_id').onchange = function () { var ri = $('regionInfo'); if (ri) ri.textContent = placeHint(el('place_id').value, { date: el('date').value }); stayTitle(); };
+      var prevPid = el('place_id').value;
+      el('place_id').onchange = function () {
+        var ri = $('regionInfo'); if (ri) ri.textContent = placeHint(el('place_id').value, { date: el('date').value });
+        var v = el('place_id').value, np = v && v.charAt(0) !== '@' ? (S.data.places || {})[v] : null, op = prevPid && prevPid.charAt(0) !== '@' ? (S.data.places || {})[prevPid] : null;
+        if (np && np.name && autoTitleOk(el('title').value, op ? op.name : '', np.name)) el('title').value = np.name;   // 목록에서 고른 장소 이름으로
+        prevPid = v;
+        stayTitle();
+      };
       el('date').addEventListener('change', stayTitle);
       stayTitle();
       el('bucket_id').onchange = function () {
@@ -6765,7 +6778,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var oldNm = pid && S.data.places[pid] ? S.data.places[pid].name : '';
       var nm = (MP.q || '').trim() || fv('title') || p.name || (p.address || '').split(',')[0];
       var tEl = form.elements.namedItem('title');
-      if (MP.q && tEl && (!tEl.value || tEl.value === oldNm)) tEl.value = nm;
+      if (MP.q && tEl) tEl.value = nm;   // 지도에서 검색한 말로 골랐으면 그 검색어가 일정 이름
       $('mpOk').disabled = true; $('mpAddr').textContent = '장소 저장 중…';
       call('savePickedPlace', { place_id: pid, name: nm, rename: !!MP.q, address: p.address, lat: p.lat, lng: p.lng, country: p.country, region: p.region,
         category: { '식사': '식당', '쇼핑': '쇼핑', '숙박': '숙소' }[fv('kind')] || '관광' }).then(function (np) {
