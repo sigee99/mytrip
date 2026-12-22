@@ -2722,6 +2722,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }
   }
   // '@depart' → 여행의 출발지, '@stay' → 그날 숙박지 (체크인~체크아웃 사이)
+  function stayName(date) { var y = stayOn(date); return y ? String(y.name || ((S.data.places || {})[y.place_id] || {}).name || '') : ''; }   // 그날 숙박지 이름
   function stayOn(date) {
     var ys = (S.data.stays || []).filter(function (y) { return date >= y.check_in && date <= y.check_out; });
     return ys.filter(function (y) { return date < y.check_out; })[0] || ys[0] || null;
@@ -3990,9 +3991,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         var me = itemById(id) || {}, nm = function (i) { return String(i.title || (resolvePlace(i) || {}).name || ''); };
         var key = function (t) { return t.replace(/[\s·()\[\]]/g, '').toLowerCase(); }, bg = function (t) { var o = {}; for (var k = 0; k < t.length - 1; k++) o[t.substr(k, 2)] = 1; return o; };
         var mb = bg(key(nm(me)));
-        var score = function (i) { var b = bg(key(nm(i))), n = 0; for (var k in b) if (mb[k]) n++; return n * 10 + (i.date === me.date ? 5 : 0) + (i.src === 'notion' ? 1 : 0); };
+        var sim = function (i) { var b = bg(key(nm(i))), n = 0; for (var k in b) if (mb[k]) n++; return n; };
+        var mins = function (i) { var t = String(i.time || i.actual_time || ''), m = t.match(/^(\d{1,2}):(\d{2})/); return m ? m[1] * 60 + Number(m[2]) : null; };
+        var m0 = mins(me);
+        // 순서: ① 같은 날 노션 일정 중 시간 가까운 것 → ② 같은 날 다른 일정 시간 가까운 순 → ③ 다른 날. 시간 차가 같으면 이름 비슷한 것 먼저
+        var grp = function (i) { return i.date === me.date ? (i.src === 'notion' ? 0 : 1) : 2; };
+        var gap = function (i) { var m = mins(i); return m == null || m0 == null ? 9999 : Math.abs(m - m0); };
         var list = (S.data.items || []).filter(function (i) { return String(i.item_id) !== String(id) && String(i.parent_id) !== String(id); })
-          .sort(function (x, y) { return score(y) - score(x) || String(x.date + x.time).localeCompare(String(y.date + y.time)); });
+          .sort(function (x, y) { return grp(x) - grp(y) || gap(x) - gap(y) || sim(y) - sim(x) || String(x.date + x.time).localeCompare(String(y.date + y.time)); });
         var cnt = (S.data.photoCnt || {})[id] || '';
         var opt = list.map(function (i) { return '<option value="' + esc(i.item_id) + '">' + esc(String(i.date || '').slice(5).replace('-', '/') + ' ' + (i.time || '') + ' · ' + nm(i) + (i.src === 'notion' ? ' (노션)' : '')) + '</option>'; }).join('');
         var m = miniOpen('사진이 있는 일정 삭제',
@@ -6261,7 +6267,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       el('kind').addEventListener('change', function () { if ($('tobk').checked) $('tobkTopic').value = guessTopic(); tobkShow(); });
       el('place_id').addEventListener('change', tobkShow); el('bucket_id').addEventListener('change', tobkShow);
       tobkShow();
-      el('place_id').onchange = function () { var ri = $('regionInfo'); if (ri) ri.textContent = placeHint(el('place_id').value, { date: el('date').value }); };
+      // 장소 「★ 그날 숙박지」: 일정 이름이 비었거나 자동으로 넣은 이름이면 그날 숙박지 이름으로
+      var autoNm = '';
+      var stayTitle = function () {
+        if (el('place_id').value !== '@stay') return;
+        var nm = stayName(el('date').value || S.day), t = el('title');
+        if (nm && (!t.value.trim() || t.value === autoNm)) { t.value = nm; autoNm = nm; }
+      };
+      el('place_id').onchange = function () { var ri = $('regionInfo'); if (ri) ri.textContent = placeHint(el('place_id').value, { date: el('date').value }); stayTitle(); };
+      el('date').addEventListener('change', stayTitle);
+      stayTitle();
       el('bucket_id').onchange = function () {
         var b = (ST.data.bucket || []).filter(function (x) { return String(x.bucket_id) === el('bucket_id').value; })[0];
         if (b && !el('title').value) el('title').value = b.title;
@@ -6830,6 +6845,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       });
     }
     if (tab === 'bucket' && !obj.bucket_id) obj.created_date = S.today;
+    if (tab === 'plan_items' && !obj.title && obj.place_id === '@stay') obj.title = stayName(obj.date || S.day);   // 숙소 일정: 이름이 비면 그날 숙박지 이름
     if (!err && tab === 'plan_items' && !obj.title && !obj.place_id && !obj.bucket_id) err = '일정 이름이나 장소 중 하나는 넣어 주세요.';
     if (tab === 'plan_items' && $('tobk') && $('tobk').checked && !$('tobk').closest('label').hidden && !obj.bucket_id) obj._tobucket = $('tobkTopic').value;
     if (tab === 'plan_items') {
