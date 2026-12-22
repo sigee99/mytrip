@@ -629,6 +629,10 @@ select{font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);
 .rsum div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .rsum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 .rsum span{font-size:12px;color:var(--mut)}
+.rsum.r4{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(max-content,1.9fr)}
+.rsum.r4 b{font-size:18px;white-space:nowrap}
+.rbtns{margin:8px 0 10px}
+@media (max-width:600px){.rsum.r4{grid-template-columns:repeat(3,minmax(0,1fr))}.rsum.r4 .cost{grid-column:1/-1}}
 .rleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
 .rleg i{display:inline-block;width:22px;height:0;border-top:3px solid #2f9e44;vertical-align:middle;margin-right:4px}
 .rleg i.pl{border-top:3px dashed #1c7ed6}
@@ -3276,14 +3280,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         '&destination=' + encodeURIComponent(ll(pts[pts.length - 1])) + (mid ? '&waypoints=' + encodeURIComponent(mid) : '');
     }
     var lazy = pts.length && window.innerWidth < 900 && !onWifi();   // 폰 모바일 데이터: 눌러야 지도 (로밍 데이터 아끼기)
-    var h = (pts.length ? (lazy ? '<button type="button" class="mapph" id="rmapBtn">🗺 지도 보기</button><div id="rmap" class="rmap" hidden></div>' : '<div id="rmap" class="rmap"></div>') +
+    var h = (pts.length >= 3 || gUrl ? '<div class="btns rbtns">' + (pts.length >= 3 ? '<button class="btn sub" data-act="opt">🧭 동선 최적화</button>' : '') +
+        (gUrl ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(gUrl) + '">구글맵으로 이 날 경로 열기</a>' : '') + '</div>' : '') +
+      (pts.length ? (lazy ? '<button type="button" class="mapph" id="rmapBtn">🗺 지도 보기</button><div id="rmap" class="rmap" hidden></div>' : '<div id="rmap" class="rmap"></div>') +
         '<div class="rleg"><span>선은 장소 사이 직선입니다</span></div>'
         : '<div class="empty">위치가 등록된 일정이 없습니다. 일정의 장소를 지도에서 선택해 두면 지도에 나타납니다.</div>') +
-      '<div class="rsum">' +
+      '<div class="rsum r4">' +
         '<div><b>' + kmText(total) + '</b><span>이동 거리 (직선)</span></div>' +
         '<div><b>' + pts.length + '곳</b><span>들르는 곳</span></div>' +
         '<div><b>' + done + '/' + all.length + '</b><span>완료</span></div>' +
-        '<div><b>' + (ord.length ? ord.map(function (u) { return esc(money(byC[u], u)); }).join(' + ') : '—') + '</b><span>비용 합계</span></div></div>' +
+        '<div class="cost"><b>' + (ord.length ? ord.map(function (u) { return esc(money(byC[u], u)); }).join(' + ') : '—') + '</b><span>비용 합계</span></div></div>' +
       (S.opt && S.opt.day === date
         ? '<div class="optbox"><b>동선 최적화 제안</b> 직선 거리 ' + kmText(S.opt.before) + ' → <b>' + kmText(S.opt.after) + '</b> (' + kmText(S.opt.before - S.opt.after) + ' 줄어듦) · ' + S.opt.moved + '개 일정 순서 변경' +
           '<div class="meta">주황 점선이 새 순서입니다. 시간이 있는 일정·숙소는 그대로 둡니다.</div>' +
@@ -3291,8 +3297,6 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
             return '<li class="' + (i.parent_id ? 'k' : '') + '">' + esc((i.time ? i.time + ' ' : '') + (i.title || (resolvePlace(i) || {}).name || '')) + '</li>'; }).join('') + '</ol>' +
           '<div class="btns"><button class="btn" data-act="opt-apply">이 순서로 적용</button><button class="btn sub" data-act="opt-cancel">취소</button></div></div>'
         : '') +
-      (pts.length >= 3 || gUrl ? '<div class="btns">' + (pts.length >= 3 ? '<button class="btn sub" data-act="opt">🧭 동선 최적화</button>' : '') +
-        (gUrl ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(gUrl) + '">구글맵으로 이 날 경로 열기</a>' : '') + '</div>' : '') +
       '<ol class="rstops">' + pts.map(function (x, n) {
         var seg = n > 0 ? segs[n - 1] : null, fin = x.items.every(function (i) { return i.status === '완료'; });
         return '<li data-item="' + esc(x.items[0].item_id) + '" class="' + (fin ? 'done' : '') + '"><span class="n">' + (n + 1) + '</span><span>' +
