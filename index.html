@@ -5255,7 +5255,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if ($('fab')) $('fab').hidden = !plan;
     Array.prototype.forEach.call(document.querySelectorAll('#tripView .tabs .tab'), function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
     if (!S.data || plan) return;
-    if (S.tab === 'result') renderResult(); else if (S.tab === 'prep') ensureST().then(renderPrep); else { if (S.data) delete TFX[String(S.data.trip.trip_id)]; renderSettle(); }
+    if (S.tab === 'result') renderResult(); else if (S.tab === 'prep') ensureST().then(renderPrep); else { if (S.data) { delete TFX[String(S.data.trip.trip_id)]; delete TFXREQ[String(S.data.trip.trip_id)]; } renderSettle(); }
   }
 
   /* ---------- 비용 계산 (일정 금액 기준) ----------
@@ -5672,6 +5672,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
 
   function renderSettle() {
     var d = S.data, t = d.trip;
+    tfxSeed(String(t.trip_id));   // 정산 금액 계산 전에 보관해 둔 종료일 환율부터
     var live = d.items.filter(function (i) { return i.status !== '취소'; });
     var extra = extraCosts();
     var sum = function (arr) { return arr.reduce(function (s, c) { return s + c.v; }, 0); };
@@ -5712,7 +5713,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
 
   /* 환전 성적: 이 여행에 쓴 환전·충전의 평균 환율 vs 여행 종료일 환율 (여행 전·중이면 오늘 환율) */
-  var TFX = {};
+  var TFX = {}, TFXREQ = {};
+  function tfxSeed(id) { if (!TFX[id]) { var sv = lsGet('myTrip.tfx:' + id); if (sv && sv.kind === 'end') TFX[id] = sv; } }
   function fxResult() {
     var id = String(S.data.trip.trip_id), r = TFX[id];
     // 외화를 쓰지 않은 여행(국내)은 보이지 않음
@@ -5720,11 +5722,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var foreign = (S.data.stays || []).some(function (y) { return fx(y.currency); }) || (S.data.preps || []).some(function (r) { return r.amount !== '' && r.amount != null && fx(r.currency); }) ||
       S.data.items.some(function (i) { return costsOf(i).some(function (c) { return fx(c.currency); }); });
     if (!foreign) return '';
-    if (!r) {
-      TFX[id] = { loading: true };
-      call('getTripFx', id).then(function (x) { TFX[id] = x || { list: [] }; }).catch(function (e) { TFX[id] = { list: [], why: '불러오기 실패: ' + (e.message || e) }; })
-        .then(function () { if (S.view === 'trip' && S.tab === 'settle' && S.data && String(S.data.trip.trip_id) === id) renderSettle(); });
-      return '';
+    if (!TFXREQ[id]) {
+      // 지난 여행(종료일 기준)은 보관해 둔 결과로 먼저 그림 → 정산 금액이 나중에 바뀌어 보이지 않게. 새로 받은 값이 다를 때만 다시 그림
+      TFXREQ[id] = 1;
+      var svs = r && r.kind === 'end' ? JSON.stringify(r) : '';
+      if (!svs) TFX[id] = { loading: true };
+      call('getTripFx', id).then(function (x) { TFX[id] = x || { list: [] }; if (TFX[id].kind === 'end') lsSet('myTrip.tfx:' + id, TFX[id]); }).catch(function (e) { if (!svs) TFX[id] = { list: [], why: '불러오기 실패: ' + (e.message || e) }; })
+        .then(function () { if (svs && JSON.stringify(TFX[id]) === svs) return; if (S.view === 'trip' && S.tab === 'settle' && S.data && String(S.data.trip.trip_id) === id) renderSettle(); });
+      r = TFX[id];
     }
     if (r.loading) return '';
     if (!r.list || !r.list.length) return r.why ? '<div class="fxres"><h4>환전 성적</h4><div class="muted" style="font-size:12.5px">' + esc(r.why) + '</div></div>' : '';
@@ -7286,7 +7291,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (tab === 'plan_items' && !snapGuard()) { saveItemFast(obj, costs); return; }   // 화면 먼저 바꾸고 창 닫기, 서버 저장은 뒤에서
     busy(true);
     (tab === 'plan_items' ? call('savePlanItemLoad', obj, costs) : tab === 'trips' ? call('saveTrip', obj, stays) : call('saveRow', tab, obj)).then(function (id) {
-      toast('저장했습니다'); if (tab === 'fx_topups' || tab === 'trips') TFX = {};
+      toast('저장했습니다'); if (tab === 'fx_topups' || tab === 'trips') { TFX = {}; TFXREQ = {}; try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('myTrip.tfx:') === 0) localStorage.removeItem(k); }); } catch (e) {} }
       if (tab === 'plan_items') { frcUpload(String(id.id || obj.item_id)); closeForm(); ST.stale = true; return applyPlan(id.plan, id.id); }   // 저장과 다시 읽기를 한 번에 (붙인 영수증도 이때 올림)
       if (tab === 'preps' && (PATT.pend.length || PATT.del.length)) {   // 예약 캡처: 저장할 때 지운 것 지우고 새로 넣은 것 올림
         var pend = PATT.pend.slice(), dels = PATT.del.slice(), pid = String(obj.prep_id || id); PATT.pend = []; PATT.del = [];
