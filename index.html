@@ -2896,6 +2896,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function amtCell(i) {
     var cs = costsOf(i), by = {}, order = [];
     cs.forEach(function (c) { if (c.amount === '' || c.amount == null) return; var u = c.currency || 'KRW'; if (!(u in by)) { by[u] = 0; order.push(u); } by[u] += num(c.amount); });
+    order.sort(curOrd);
     if (!order.length) return '<span class="c c-amt" data-act="cost-pop" data-id="' + esc(i.item_id) + '"></span>';
     var tip = cs.map(function (c) { return (c.title || '비용') + ' ' + money(c.amount, c.currency || 'KRW') + (c.method_id ? ' · ' + methodNameSafe(c.method_id) : '') + (c.paid === 'Y' && i.status !== '완료' ? ' · 결제 완료' : ''); }).join('\n');
     var ac = cs.filter(function (c) { return c.amount !== '' && c.amount != null; }), np = ac.filter(function (c) { return costPaid(i, c); }).length;
@@ -3145,6 +3146,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   /* ---------- 일정 구분 · 세부 (설정 › 일정 구분 편집, 서버 kinds 시트) ----------
    *  KD() 가 null 이면(시트 변환 전) 아래의 예전 방식 그대로.  역할(role): 숙소·이동·식사·일반 — 이름 대신 역할로 판단 */
   /* 금액을 「3,333원」「333엔」처럼 (합계 칸) */
+  function curOrd(x, y) { var o = ['KRW', 'JPY', 'USD', 'EUR', 'CNY', 'TWD'], a = o.indexOf(x), b = o.indexOf(y); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b) || (x < y ? -1 : x > y ? 1 : 0); }   // 통화 표시 순서
   function unitMoney(v, u) { u = u || 'KRW'; return Math.round(Number(v) || 0).toLocaleString('ko-KR') + ({ KRW: '원', JPY: '엔', USD: '달러', EUR: '유로', CNY: '위안', TWD: '대만달러' }[u] || ' ' + u); }
   /* 노션(📮 myTrip 우편함)의 영수증에서 가져온 일정 표시 */
   var NOTION_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3.5" fill="#fff" stroke="#191919" stroke-width="2"/><path d="M8 17V7.2l8 9.6V7" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -3620,6 +3622,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var done = pts.filter(function (x) { return x.items.every(function (i) { return i.status === '완료'; }); }).length;   // 완료 = 지도 번호 기준 (묶인 일정이 다 완료면 1곳)
     var byC = {}, ord = [];   // 그날 비용 합계 (취소 뺀 일정의 비용, 통화별)
     all.forEach(function (i) { costsOf(i).forEach(function (c) { if (c.amount === '') return; var u = c.currency || 'KRW'; if (!(u in byC)) { byC[u] = 0; ord.push(u); } byC[u] += num(c.amount); }); });
+    ord.sort(curOrd);   // 통화 순서 고정: 원 → 엔 → 그 밖
     var gUrl = '';
     if (pts.length >= 2) {
       var ll = function (x) { return x.p.lat + ',' + x.p.lng; };
@@ -5153,7 +5156,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     done.forEach(function (i) { costsOf(i).forEach(function (c) { if (c.amount !== '' && c.amount != null) addC(c.currency, c.amount); }); });
     pre.forEach(function (i) { costsOf(i).forEach(function (c) { if (c.paid === 'Y' && c.amount !== '' && c.amount != null) addC(c.currency, c.amount); }); });
     (d.stays || []).forEach(function (y) { if (y.paid === 'Y') { var t = stayTotal(y); if (t != null) addC(y.currency, t); } });
-    ord.sort(function (x, y) { return x === 'KRW' ? -1 : y === 'KRW' ? 1 : 0; });
+    ord.sort(curOrd);
     if (!ord.length) ord = ['KRW'];
     var h = '<div class="rhead"><span>실행한 일정 <b>' + done.length + '</b>개</span><span class="rtotal"><em>Total</em>' +
       ord.map(function (u) { return '<b>' + esc(unitMoney(byC[u] || 0, u)) + '</b>'; }).join('') + '</span></div>';
