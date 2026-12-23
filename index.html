@@ -813,7 +813,7 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .whlist .r{text-align:right;white-space:nowrap}.whlist .pos{color:#2f9e44}.whlist .neg{color:#495057}
 .whlist tr.wh-in td,.whlist tr.wh-adj td{background:#f4fbf6}.whlist tr.wh-xfer td,.whlist tr.wh-fee td{background:#fff9db}
 .fxtag{display:inline-block;font-size:11px;padding:1px 6px;margin-right:6px;border-radius:3px;vertical-align:1px}
-.fxtag.xf{background:#fff3bf;color:#9c6500}.fxtag.fee{background:#ffe3e3;color:#c92a2a;margin:3px 0 0}.fxtag.adj{background:#f1f3f5;color:#495057}.fxtag.cx{background:#d3f9d8;color:#2b8a3e}.fxtag.tp{background:#d0ebff;color:#1864ab}
+.fxtag.xf{background:#fff3bf;color:#9c6500}.fxtag.fee{background:#ffe3e3;color:#c92a2a;margin:3px 0 0}.fxtag.adj{background:#f1f3f5;color:#495057}.fxnk{color:#c92a2a}.fxtag.cx{background:#d3f9d8;color:#2b8a3e}.fxtag.tp{background:#d0ebff;color:#1864ab}
 .copykids{display:flex;align-items:center;gap:6px;font-size:13px;color:#1971c2;background:#e7f5ff;padding:7px 10px;margin:-4px 0 12px}
 .addrrow .pcbox{flex:1;position:relative;min-width:0}.pchide{display:none!important}
 .pcin{width:100%;box-sizing:border-box}
@@ -1439,7 +1439,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
   .hleft{position:relative}
   .hleft.deco{background:#eaf3fb var(--deco) center/cover no-repeat}
   .hleft.deco{scrollbar-gutter:auto}
-  .hleft.deco .hover,.hleft.deco .hnext.none{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:0!important;box-shadow:none!important;margin-left:-20px;margin-right:-20px}
+  .hleft.deco .hover,.hleft.deco .hnext.none{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:0!important;box-shadow:none!important;margin-left:-20px;margin-right:-20px}
   .hleft.deco .hover{padding-left:38px;padding-right:38px}
   .hleft.deco .hnext.none{padding:24px 38px}
   .hdx{display:none;position:absolute;top:10px;right:10px;z-index:2;width:28px;height:28px;border:0;border-radius:50%!important;background:rgba(0,0,0,.35);color:#fff;font-size:14px;line-height:28px;cursor:pointer;padding:0;opacity:.55;transition:opacity .15s,background .15s}
@@ -5736,14 +5736,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var f1 = function (n) { return n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }); };
     return '<div class="fxres"><h4>환전 성적 <small>' + (r.kind === 'end' ? '여행 종료일 환율과 비교' : '오늘 환율과 비교 (여행이 끝나면 종료일 기준)') + '</small></h4>' +
       r.list.map(function (x) {
-        var gain = x.ref ? Math.round(x.foreign * x.ref / x.unit - x.krw) : null, good = gain >= 0;
+        var gain = x.ref && x.foreign > 0 ? Math.round(x.foreign * x.ref / x.unit - x.krw) : null, good = gain >= 0;
         var flow = (x.inF ? '넘어온 ' + money(x.inF, x.cur) + ' + ' : '') + '환전 ' + money(x.topF, x.cur) + (x.n ? ' (' + x.n + '번)' : '') +
           ' · 사용 ' + money(x.used, x.cur) + ' · 남음 ' + money(x.left, x.cur) + (x.left > 0 ? ' → 다음 여행으로 이월' : '');
         return '<div class="fxr"><div class="fxl"><b>' + (x.unit > 1 ? x.unit + ' ' : '') + esc(x.cur) + '</b><small>' + esc(money(x.foreign, x.cur)) + ' ← ' + esc(money(x.krw, 'KRW')) + '</small></div>' +
           '<div class="fxc"><span>내 평균</span><b>' + f1(x.my) + '원</b></div>' +
           '<div class="fxc"><span>' + (r.kind === 'end' ? '종료일' : '오늘') + (x.refDate ? ' <small>' + esc(String(x.refDate).slice(5).replace('-', '.')) + '</small>' : '') + '</span><b>' + (x.ref ? f1(x.ref) + '원' : '—') + '</b></div>' +
           '<div class="fxc"><span>차이</span>' + (gain == null ? '<b>—</b>' : '<b class="' + (good ? 'g' : 'r') + '">' + (good ? '+' : '−') + esc(money(Math.abs(gain), 'KRW')) + '</b><small>' + (good ? '싸게 바꿈' : '비싸게 바꿈') + '</small>') + '</div>' +
-          '<div class="fxflow">' + esc(flow) + '</div></div>';
+          '<div class="fxflow">' + esc(flow) + (x.nkN ? '<br><span class="fxnk">원화 없는 환전 ' + x.nkN + '건 (' + esc(money(x.nkF, x.cur)) + ')은 평균 환율에서 뺐습니다 · 현금 인출이면 「옮겨 온 곳」을 고르세요</span>' : '') + '</div></div>';
       }).join('') + '</div>';
   }
 
