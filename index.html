@@ -795,6 +795,14 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .mpaddr{flex:1;min-width:200px;font-size:14px;font-weight:500}
 .mpbtns{display:flex;gap:8px}
 .addrrow{display:flex;gap:6px}
+.addrrow .pcbox{flex:1;position:relative;min-width:0}.pchide{display:none!important}
+.pcin{width:100%;box-sizing:border-box}
+.pcdd{position:absolute;left:0;right:0;top:100%;z-index:80;background:#fff;border:1px solid #74c0fc;max-height:300px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.pcop{padding:8px 11px;cursor:pointer;font-size:14px;display:flex;gap:8px;align-items:baseline}
+.pcop i{font-style:normal;font-size:12px;color:#868e96;margin-left:auto}
+.pcop:hover,.pcop.on{background:#e7f5ff}.pcop.sel{font-weight:600;color:#1864ab}
+.pcmap{color:#1971c2;border-top:1px solid #e9ecef}
+.pchd{padding:5px 11px;font-size:11.5px;color:#adb5bd;background:#f8f9fa}
 #regionInfo{margin:6px 0 0;color:var(--acc)}
 .fld[hidden],.hint[hidden]{display:none}
 .fld.half{display:inline-block;width:calc(50% - 6px);vertical-align:top}
@@ -2728,6 +2736,67 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }
   }
   // '@depart' → 여행의 출발지, '@stay' → 그날 숙박지 (체크인~체크아웃 사이)
+  /* 장소 고르기: 드롭다운 대신 검색 입력칸 (이름·현지어·지역·한글 초성). 원래 <select>는 숨겨 두고 값만 맞춤 → 기존 코드 그대로 동작 */
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function choOf(t) { return String(t || '').replace(/[가-힣]/g, function (c) { return CHO.charAt(Math.floor((c.charCodeAt(0) - 0xAC00) / 588)); }); }
+  function placeCombo(sel) {
+    if (!sel || sel._pc) return;
+    var box = document.createElement('div'); box.className = 'pcbox';
+    box.innerHTML = '<input type="text" class="pcin" autocomplete="off" placeholder="장소 이름·현지어·지역·초성(ㅇㄷ)으로 찾기" aria-label="장소 찾기"><div class="pcdd" hidden></div>';
+    sel.parentNode.insertBefore(box, sel); sel.classList.add('pchide');
+    var inp = box.querySelector('.pcin'), dd = box.querySelector('.pcdd'), cur = -1, shown = [];
+    var label = function () { var o = sel.options[sel.selectedIndex]; return o && o.value ? o.textContent : ''; };
+    var sync = function () { inp.value = label(); };
+    var used = function () { var u = {}; ((S.data && S.data.items) || []).forEach(function (i) { if (i.place_id) u[String(i.place_id)] = 1; }); return u; };
+    var render = function () {
+      var q = inp.value.trim(), all = q === label();
+      var k = function (t) { return String(t || '').replace(/\s+/g, '').toLowerCase(); }, kq = k(q), cq = /^[ㄱ-ㅎ]+$/.test(kq);
+      var u = used(), pl = (S.data && S.data.places) || {};
+      var rows = [].slice.call(sel.options).filter(function (o) { return o.value; }).map(function (o, n) {
+        var p = pl[o.value] || {}, hay = k(o.textContent + ' ' + (p.name_local || '') + ' ' + (p.region || ''));
+        var hit = !kq || all || hay.indexOf(kq) >= 0 || (cq && k(choOf(o.textContent)).indexOf(kq) >= 0);
+        var rank = o.value.charAt(0) === '@' ? 0 : u[o.value] ? 1 : 2;
+        return { v: o.value, t: o.textContent, sub: p.name_local || '', hit: hit, rank: rank, n: n };
+      }).filter(function (r) { return r.hit; })
+        .sort(function (a, b) { return a.rank - b.rank || a.n - b.n; });
+      shown = rows.slice(0, 80); cur = shown.length && q && !all ? 0 : -1;
+      var grp = ['', '이 여행에서 쓴 장소', '그 밖의 장소'], last = -1;
+      dd.innerHTML = shown.map(function (r, i) {
+        var hd = r.rank !== last && r.rank > 0 ? '<div class="pchd">' + grp[r.rank] + '</div>' : ''; last = r.rank;
+        return hd + '<div class="pcop' + (i === cur ? ' on' : '') + (r.v === sel.value ? ' sel' : '') + '" data-pc="' + i + '">' + esc(r.t) + (r.sub ? '<i>' + esc(r.sub) + '</i>' : '') + '</div>';
+      }).join('') + (rows.length > shown.length ? '<div class="pchd">' + (rows.length - shown.length) + '곳 더 — 글자를 더 넣어 주세요</div>' : '') +
+        (q && !all ? '<div class="pcop pcmap" data-pcmap>🗺 지도에서 「' + esc(q) + '」 찾기</div>' : '') +
+        (!shown.length && !q ? '<div class="pchd">등록된 장소가 없습니다</div>' : '');
+      dd.hidden = false;
+    };
+    var choose = function (v) { if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } sync(); dd.hidden = true; };
+    var toMap = function () {
+      var q = inp.value.trim(); dd.hidden = true;
+      if (sel.value) { sel.value = ''; sel.dispatchEvent(new Event('change')); }
+      sync(); openMap(q);
+    };
+    inp.addEventListener('focus', function () { inp.select(); render(); });
+    inp.addEventListener('input', render);
+    inp.addEventListener('keydown', function (e) {
+      if (dd.hidden && (e.key === 'ArrowDown' || e.key === 'Enter')) { render(); if (e.key === 'Enter') e.preventDefault(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); cur = Math.max(0, Math.min(shown.length - 1, cur + (e.key === 'ArrowDown' ? 1 : -1)));
+        [].forEach.call(dd.querySelectorAll('[data-pc]'), function (x) { x.classList.toggle('on', +x.dataset.pc === cur); });
+        var on = dd.querySelector('.pcop.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (cur >= 0 && shown[cur]) choose(shown[cur].v); else if (inp.value.trim() && inp.value.trim() !== label()) toMap();
+      } else if (e.key === 'Escape') { e.stopPropagation(); dd.hidden = true; sync(); }
+    });
+    dd.addEventListener('mousedown', function (e) { e.preventDefault(); });   // 고르는 동안 입력칸 포커스 유지
+    dd.addEventListener('click', function (e) {
+      var o = e.target.closest('[data-pc]'); if (o) return choose(shown[+o.dataset.pc].v);
+      if (e.target.closest('[data-pcmap]')) toMap();
+    });
+    inp.addEventListener('blur', function () { setTimeout(function () { dd.hidden = true; if (!inp.value.trim() && sel.value) choose(''); else sync(); }, 120); });   // 다 지우면 장소 없음
+    sel._pc = { sync: sync };
+    sync();
+  }
   /* 장소를 고르면 일정 이름도 바꿔도 되나: 비었거나, 예전 장소 이름 그대로거나, 새 이름에 들어 있는 말(예: 「우동」 → 「우동 니시키」)이면 */
   function autoTitleOk(cur, oldNm, newNm) {
     var k = function (t) { return String(t || '').replace(/\s+/g, '').toLowerCase(); };
@@ -6306,12 +6375,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         if (nm && (!t.value.trim() || t.value === autoNm)) { t.value = nm; autoNm = nm; }
       };
       var prevPid = el('place_id').value;
+      placeCombo(el('place_id'));
       el('place_id').onchange = function () {
         var ri = $('regionInfo'); if (ri) ri.textContent = placeHint(el('place_id').value, { date: el('date').value });
         var v = el('place_id').value, np = v && v.charAt(0) !== '@' ? (S.data.places || {})[v] : null, op = prevPid && prevPid.charAt(0) !== '@' ? (S.data.places || {})[prevPid] : null;
         if (np && np.name && autoTitleOk(el('title').value, op ? op.name : '', np.name)) el('title').value = np.name;   // 목록에서 고른 장소 이름으로
         prevPid = v;
         stayTitle();
+        if (el('place_id')._pc) el('place_id')._pc.sync();
       };
       el('date').addEventListener('change', stayTitle);
       stayTitle();
@@ -6331,6 +6402,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
             sel.appendChild(o);
           }
           if (!sel.value) sel.value = np.place_id;
+          if (sel._pc) sel._pc.sync();
           $('regionInfo').textContent = placeHint(sel.value, { date: el('date').value }) + (np.created ? ' · 장소 목록에 새로 등록' : '');
         }).catch(function (e) { $('regionInfo').textContent = '장소 찾기 실패: ' + (e.message || e); });
       };
@@ -6681,7 +6753,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     return (ok ? '위치 있음' : '위치 없음 — 지도 버튼으로 위치를 정해 주세요 (동선에 표시됨)') + (p.region ? ' · ' + p.region : '');
   }
   function fv(k) { var e = $('dlgForm').elements.namedItem(k); return e ? e.value : ''; }
-  function openMap() {
+  function openMap(kw) {
     $('dlgWrap').classList.add('wide');
     $('mapPane').hidden = false;
     $('mpResults').innerHTML = ''; MP.q = '';
@@ -6697,6 +6769,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var cur = S.data.places[realPlaceId(fv('place_id'), fv('date'))];
       $('mpQ').value = (cur && (cur.address || cur.name_local || cur.name)) || fv('title') || '';
     }
+    if (typeof kw === 'string' && kw) $('mpQ').value = kw;   // 장소 입력칸에서 「지도에서 찾기」: 친 말 그대로
     $('mpQ').placeholder = '주소나 건물·가게 이름 (예: 구암로21길 37, 名古屋城)';
     MP.pick = null;
     loadLeaflet().then(function () {
@@ -6710,7 +6783,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (MP.stayRow) cp = ST.data.places.filter(function (x) { return String(x.place_id) === MP.stayRow.querySelector('.st-place').value; })[0] || { lat: '', lng: '' };
       var lat = parseFloat(cp ? cp.lat : fv('lat')), lng = parseFloat(cp ? cp.lng : fv('lng'));
       if (isFinite(lat) && isFinite(lng)) { MP.map.setView([lat, lng], 16); movePin(lat, lng); $('mpAddr').textContent = fv('address') || '현재 저장된 위치'; }
-      else { MP.map.setView([36.5, 132], 5); if ($('mpQ').value) mapSearch(true); }
+      else { MP.map.setView([36.5, 132], 5); if ($('mpQ').value) mapSearch(!(typeof kw === 'string' && kw)); }   // 친 말로 찾으면 그 말이 일정 이름
       setTimeout(function () { MP.map.invalidateSize(); }, 280);
     }).catch(function (e) { $('mpAddr').textContent = e.message; });
   }
@@ -6790,6 +6863,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         }
         if (!pid) sel.value = np.place_id;
         var op = sel.querySelector('option[value="' + np.place_id + '"]'); if (op) op.textContent = np.name + (np.region ? ' · ' + np.region : '');
+        if (sel._pc) sel._pc.sync();
         S.data.placeList.forEach(function (x) { if (String(x.place_id) === String(np.place_id)) { x.name = np.name; x.region = np.region; } });
         $('regionInfo').textContent = placeHint(sel.value, { date: fv('date') });
         S.plans = {}; S.plans[S.trip] = S.data;
