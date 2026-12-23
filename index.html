@@ -6636,7 +6636,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function openCostCats() {
     var form = $('dlgForm'), cl = (ST.data && ST.data.codes && ST.data.codes.cost_category) || [];
-    form.innerHTML = '<h2>비용 구분 편집</h2><div class="meta" style="margin-bottom:10px">이름을 바꾸면 그 구분의 비용도 함께 바뀝니다. 쓰고 있는 구분은 삭제할 수 없습니다.</div>' +
+    form.innerHTML = '<h2>비용 구분 편집</h2><div class="meta" style="margin-bottom:10px">이름을 바꾸면 그 구분의 비용·일정 구분 설정도 함께 바뀝니다. 구분을 지우면 그 구분을 쓰던 비용은 「구분 없음」이 됩니다 (정산 합계와 수정 창에서는 일정 구분 설정의 비용 구분으로 잡힘).</div>' +
       '<div id="tlist" class="tlist">' + cl.map(function (t) { return topicRow(t, t); }).join('') + '</div>' +
       '<button type="button" class="btn sub" data-tadd style="margin-top:8px">+ 구분 추가</button>' +
       '<div class="formerr" id="formErr"></div><div class="acts"><button type="button" class="btn sub" id="cancelBtn">취소</button>' +
