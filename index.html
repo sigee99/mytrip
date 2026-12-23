@@ -795,6 +795,7 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .mpaddr{flex:1;min-width:200px;font-size:14px;font-weight:500}
 .mpbtns{display:flex;gap:8px}
 .addrrow{display:flex;gap:6px}
+.copykids{display:flex;align-items:center;gap:6px;font-size:13px;color:#1971c2;background:#e7f5ff;padding:7px 10px;margin:-4px 0 12px}
 .addrrow .pcbox{flex:1;position:relative;min-width:0}.pchide{display:none!important}
 .pcin{width:100%;box-sizing:border-box}
 .pcdd{position:absolute;left:0;right:0;top:100%;z-index:80;background:#fff;border:1px solid #74c0fc;max-height:300px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)}
@@ -1733,6 +1734,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     thunder: '<path d="M7 14h10.5a3.8 3.8 0 0 0 .3-7.6 5.3 5.3 0 0 0-10.2 1.5A3 3 0 0 0 7 14z"/><path d="m12.5 15-2.5 4h3.5l-2 3.5"/>',
     cafe: '<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 3c0 1.5 1.5 1.5 1.5 3M12 3c0 1.5 1.5 1.5 1.5 3"/>',
     via: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5"/>',
+    copyi: '<rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>',
     xcircle: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
@@ -4987,7 +4989,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     // 맨 위: 왼쪽 하루 요약, 오른쪽 작은 아이콘 (취소 또는 예정으로 · 수정 · 다음에 추가 · 삭제)
     var h = '<div class="dtop">' + backBtn() + '<span class="dicons">' +
       (i.status === '완료' || i.status === '취소' ? ib('undo', 'undo', '예정으로 되돌리기') : ib('cancel', 'xcircle', '일정 취소')) +
-      ib('edit-item', 'edit', '수정') + ib('add-after', 'plus', '다음에 일정 추가') + ib('del-item', 'trash', '삭제 (두 번 누르기)', 'del') + '</span></div>';
+      ib('copy-item', 'copyi', '복사 (같은 곳 또 가기)') + ib('edit-item', 'edit', '수정') + ib('add-after', 'plus', '다음에 일정 추가') + ib('del-item', 'trash', '삭제 (두 번 누르기)', 'del') + '</span></div>';
     // 제목 + ★ + 상태(완료·취소일 때만)
     var stc = i.status === '완료' ? 'done' : i.status === '취소' ? 'cancel' : '';
     h += '<div class="dhd"><h2>' + esc(i.title || (p && p.name) || '') + starBtn(i, true) +
@@ -6211,7 +6213,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function openForm(tab, id, preset) {
     var F = FORMS[tab];
     if (!F || snapGuard()) return;
-    FORM_REC_ID = id || '';
+    FORM_REC_ID = id || ''; FORM_COPY = null;
     preset = preset || {};
     var rows = { people: ST.data.people, payment_methods: ST.data.methods, fx_topups: ST.data.topups,
       trips: S.trips, bucket: ST.data.bucket, plan_items: S.data ? S.data.items : [], places: ST.data.places,
@@ -6701,6 +6703,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function closeFormRaw() { closeMap(); $('dlg').hidden = true; $('dlgForm').innerHTML = ''; }
   /* 일정 저장 (빠르게): 고친 내용을 화면에 먼저 반영하고 창을 닫음 → 서버 저장이 끝나면 서버 내용으로 맞춤. 실패하면 다시 읽어 되돌림 */
   function saveItemFast(obj, costs) {
+    var cpk = FORM_COPY && $('copyKids') && $('copyKids').checked ? FORM_COPY.kids : null; FORM_COPY = null;   // 창이 닫히기 전에 읽음
     var trip = S.trip, d = S.data, old = obj.item_id ? itemById(obj.item_id) : null;
     var tmp = old ? null : 'tmp' + Date.now(), iid = old ? String(old.item_id) : tmp;
     var pendR = FRC.pend.slice(); FRC.pend = [];   // 붙여 둔 영수증 (다른 창을 열어도 안 사라지게 따로 보관)
@@ -6713,6 +6716,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     } catch (e) { closeForm(); }
     SAVING++; savingMark();
     call('savePlanItemLoad', obj, costs).then(function (r) {
+      if (cpk && r.id) {   // 복사: 하부일정도 새 주일정 아래로 (시간·내용 그대로, 비용·사진 없이)
+        return cpk.reduce(function (pr, k) {
+          return pr.then(function () {
+            var o = { trip_id: trip, date: obj.date, time: k.time || '', parent_id: r.id, seq: k.seq || '' };
+            ['kind', 'sub', 'place_id', 'title', 'bucket_id', 'detail', 'transport', 'meal', 'event'].forEach(function (x) { if (k[x]) o[x] = k[x]; });
+            return call('savePlanItemLoad', o, []);
+          });
+        }, Promise.resolve(r)).then(function (last) { return { id: r.id, plan: last.plan || r.plan }; });
+      }
+      return r;
+    }).then(function (r) {
       SAVING--; savingMark(); toast('저장했습니다'); ST.stale = true;
       if (pendR.length) { FRC.pend = pendR.concat(FRC.pend); frcUpload(String(r.id || obj.item_id)); }
       if (S.trip === trip) applyPlan(r.plan, S.sel === tmp ? r.id : S.sel); else S.plans[trip] = r.plan;
@@ -6721,7 +6735,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (S.trip === trip) reloadPlan(S.sel && S.sel !== tmp ? S.sel : null);
     });
   }
-  var SAVING = 0;
+  var SAVING = 0, FORM_COPY = null;
   function savingMark() { document.body.classList.toggle('saving', SAVING > 0); }
   function closeForm() { var open = !$('dlg').hidden; closeFormRaw(); if (open) hpop('dlg'); }
 
@@ -7087,6 +7101,23 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         return ensureST().then(function () { openForm('plan_items', null, { trip_id: S.trip, date: mm.date, seq: newSeq(after), parent_id: mm.item_id }); });
       }
       if (a === 'edit-item') return ensureST().then(function () { openForm('plan_items', id, { trip_id: S.trip }); });
+      if (a === 'copy-item') {   // 복사: 내용만 채운 「새 일정」 창 (비용·사진·완료·노션 표시는 빼고), 날짜는 지금 보는 날
+        var ci = itemById(id); if (!ci) return;
+        var kidsC = S.data.items.filter(function (x) { return String(x.parent_id) === String(ci.item_id) && x.status !== '취소'; });
+        return ensureST().then(function () {
+          var pre = { trip_id: S.trip, date: S.day || ci.date, time: ci.time || '', parent_id: '', seq: newSeq(null) };
+          ['kind', 'sub', 'place_id', 'title', 'bucket_id', 'detail', 'transport', 'meal', 'event'].forEach(function (k) { if (ci[k]) pre[k] = ci[k]; });
+          if (!pre.title) pre.title = (resolvePlace(ci) || {}).name || '';
+          openForm('plan_items', null, pre);
+          var hd = document.querySelector('#dlgForm h2'); if (hd) hd.textContent = '일정 복사';
+          FORM_COPY = kidsC.length ? { kids: kidsC } : null;
+          if (kidsC.length && hd) {
+            var lb = document.createElement('label'); lb.className = 'copykids';
+            lb.innerHTML = '<input type="checkbox" id="copyKids"> 하부일정 ' + kidsC.length + '개도 함께 복사';
+            hd.insertAdjacentElement('afterend', lb);
+          }
+        });
+      }
       if (a === 'add-after' || a === 'add-day') {
         var base = a === 'add-after' ? itemById(id) : null;
         return ensureST().then(function () {
