@@ -2118,6 +2118,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     (cached ? Promise.resolve(cached) : call('getTripPlan', tid)).then(function (d) {
       if (d && d.trip) S.plans[String(d.trip.trip_id)] = d;
       if (S.trip !== tid || S.view !== 'trip') { if (!S.snap) snapSave(); return; }   // 받는 사이 다른 여행을 눌렀으면 화면에 쓰지 않음
+      wxFromPlan(d);
       S.data = d; if (!S.snap) snapSave();
       var dates = assignDays(d);
       S.day = todayTab(d, dates);
@@ -2733,6 +2734,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function applyPlan(d, selId) {
     {
+      wxFromPlan(d);
       S.data = d; S.plans[S.trip] = d; if (!S.snap) snapSave();
       var dates = assignDays(d);
       if (dates.indexOf(S.day) < 0 && S.day) dates.push(S.day);
@@ -4584,6 +4586,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   // 사흘 넘게 지난 날의 하루 날씨는 실제 기록이라 바뀌지 않음 → 한 번 받으면 다시 안 받음 (새로고침해도)
   function wxPast(k) { var d = String(k).slice(-10); return k.charAt(0) === 'd' && /^\d{4}-\d\d-\d\d$/.test(d) && d < ymd(new Date(Date.now() - 3 * 86400000)); }
   function wxStale(k) { var t = WXT[k]; if (t && wxPast(k)) return false; return !t || Date.now() - t > 3600000 || t < WXF; }
+  /* 여행과 함께 온 서버 저장 날씨(지난 날의 실제 기록)를 화면 날씨 저장본에 넣음 → 날씨를 따로 기다리지 않음 */
+  function wxFromPlan(d) {
+    if (!d || !d.wx) return;
+    var n = 0;
+    Object.keys(d.wx).forEach(function (k) {
+      var p = k.split(':'); if (p.length !== 3) return;
+      var kk = Number(p[0]).toFixed(2) + ':' + Number(p[1]).toFixed(2) + ':' + p[2];
+      if (!WX[kk] || !WXT['d' + kk]) { WX[kk] = d.wx[k]; WXT['d' + kk] = Date.now(); n++; }
+    });
+    if (n) wxSave();
+  }
   function wxKeep(k) { WXT[k] = Date.now(); wxSave(); }
   function wxSave() {
     clearTimeout(wxSave.h);
