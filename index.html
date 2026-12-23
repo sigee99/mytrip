@@ -1067,7 +1067,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .day .dn1{font-weight:700}
 .dwx{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-variant-numeric:tabular-nums;opacity:.9}
 .dwx:empty{display:none}
-.days.haswx .dwx,.days.haswx .dwx:empty{display:inline-flex;min-height:18px}   /* 날씨가 올 날짜가 있으면 칸을 미리 잡아 둠 (불러온 뒤 버튼 높이가 바뀌지 않게) */
+.days.haswx .dwx,.days.haswx .dwx:empty{display:inline-flex;min-height:18px;min-width:64px}   /* 날씨가 올 날짜가 있으면 칸을 미리 잡아 둠 (불러온 뒤 버튼 높이가 바뀌지 않게) */
 .dwx .ic{width:16px;height:16px}
 .day.on .dwx span{color:#fff!important}
 /* 타임라인: 지도 번호를 세로선으로 잇기, 종류별 색 */
@@ -4579,17 +4579,20 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   /* ---------- 날씨 (그 일정의 위치·날짜) ---------- */
   var WX = {}, WXH = {};
   /* 날씨 저장: 받은 날씨를 폰에 받은 시각과 함께 저장 → 앱을 켜면 저장본을 바로 보여 주고, 1시간 지났거나 끌어내려 새로고침하면 뒤에서 새로 받아 바꿈
-   * 키 앞 글자: d = 하루 날씨, h = 시간별. 어제보다 지난 날짜·'예보 없음' 결과는 저장하지 않음 */
+   * 키 앞 글자: d = 하루 날씨(지난 날짜도 보관, 최근 600개), h = 시간별(어제까지만). '예보 없음' 결과는 저장하지 않음 */
   var WXT = {}, WXF = 0, WXK = 'myTrip.wx';
-  function wxStale(k) { var t = WXT[k]; return !t || Date.now() - t > 3600000 || t < WXF; }
+  // 사흘 넘게 지난 날의 하루 날씨는 실제 기록이라 바뀌지 않음 → 한 번 받으면 다시 안 받음 (새로고침해도)
+  function wxPast(k) { var d = String(k).slice(-10); return k.charAt(0) === 'd' && /^\d{4}-\d\d-\d\d$/.test(d) && d < ymd(new Date(Date.now() - 3 * 86400000)); }
+  function wxStale(k) { var t = WXT[k]; if (t && wxPast(k)) return false; return !t || Date.now() - t > 3600000 || t < WXF; }
   function wxKeep(k) { WXT[k] = Date.now(); wxSave(); }
   function wxSave() {
     clearTimeout(wxSave.h);
     wxSave.h = setTimeout(function () {
       try {
         var lim = ymd(new Date(Date.now() - 86400000)), o = { wx: {}, wxh: {} };
-        var pick = function (src, pre, dst) { Object.keys(src).forEach(function (k) { var v = src[k], t = WXT[pre + k]; if (t && v && !v.none && k.slice(-10) >= lim) dst[k] = [t, v]; }); };
+        var pick = function (src, pre, dst) { Object.keys(src).forEach(function (k) { var v = src[k], t = WXT[pre + k]; if (t && v && !v.none && (k.slice(-10) >= lim || pre === 'd')) dst[k] = [t, v]; }); };
         pick(WX, 'd', o.wx); pick(WXH, 'h', o.wxh);
+        var dk = Object.keys(o.wx); if (dk.length > 600) dk.sort(function (a, b) { return a.slice(-10) < b.slice(-10) ? -1 : 1; }).slice(0, dk.length - 600).forEach(function (k) { delete o.wx[k]; });   // 너무 많으면 오래된 날부터 정리
         localStorage.setItem(WXK, JSON.stringify(o));
       } catch (e) {}
     }, 500);
@@ -4598,7 +4601,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     try {
       var o = JSON.parse(localStorage.getItem(WXK) || 'null'); if (!o) return;
       var lim = ymd(new Date(Date.now() - 86400000));
-      var put = function (src, pre, dst) { Object.keys(src || {}).forEach(function (k) { if (k.slice(-10) >= lim) { dst[k] = src[k][1]; WXT[pre + k] = src[k][0]; } }); };
+      var put = function (src, pre, dst) { Object.keys(src || {}).forEach(function (k) { if (k.slice(-10) >= lim || pre === 'd') { dst[k] = src[k][1]; WXT[pre + k] = src[k][0]; } }); };   // 하루 날씨는 지난 날짜도 보관
       put(o.wx, 'd', WX); put(o.wxh, 'h', WXH);
     } catch (e) {}
   })();
