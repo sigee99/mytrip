@@ -287,9 +287,9 @@ span.navlink{cursor:default;display:flex;align-items:center}
 .stayrow .money{flex-wrap:wrap}.stayrow .money .st-amt{min-width:90px}
 .stayrow .money .st-mt{flex:1.4;min-width:130px}
 .costs{display:flex;flex-direction:column;gap:6px}
-.costrow{display:grid;grid-template-columns:96px minmax(0,1fr) 80px minmax(0,1.3fr) 32px;grid-template-areas:"k a c m x" "t t t t t" "p p p p p";gap:6px;align-items:center;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed #dfe5ee}
+.costrow{display:grid;grid-template-columns:74px minmax(0,1fr) 80px minmax(0,1.3fr) 32px;grid-template-areas:"k a c m x" "t t t t t" "p p p p p";gap:6px;align-items:center;padding-bottom:8px;margin-bottom:8px;border-bottom:1px dashed #dfe5ee}
 .costrow .cs-p{grid-area:p;display:flex;align-items:center;gap:6px;font-size:13px;color:#495057;cursor:pointer}.dlgbox .costrow .cs-p input{width:16px;height:16px;margin:0;flex:none}.costrow .cs-p small{color:#868e96}
-.costrow .cs-k{grid-area:k}.costrow .cs-t{grid-area:t}.costrow .cs-a{grid-area:a}.costrow .cs-c{grid-area:c}.costrow .cs-m{grid-area:m}.costrow .x{grid-area:x}
+.costrow .cs-k{grid-area:k;font-size:12.5px;padding-left:8px;padding-right:2px;background-color:#f1f3f5;border-color:#e9ecef;color:#495057}.costrow .cs-t{grid-area:t}.costrow .cs-a{grid-area:a}.costrow .cs-c{grid-area:c}.costrow .cs-m{grid-area:m}.costrow .x{grid-area:x}
 .dlgbox .costrow input,.dlgbox .costrow select{font-size:14px;padding:6px 6px;border:1px solid #cfd5de;border-radius:8px;min-width:0;width:100%;background:#fff}
 .costrow .cs-a{text-align:right}
 th .msort{cursor:pointer;user-select:none}th .msort i{font-style:normal;margin-left:4px;font-size:11px;color:#adb5bd}th .msort.on i{color:#0b4f93}th .msort:hover{color:#1971c2}th .msort.on{color:#0b4f93;font-weight:700}
@@ -341,7 +341,7 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
   .frow.fr-c>.fld,.frow.fr-t>.fld,.frow.fr-d>.fld{flex:1 1 0!important}
   .frow.fr-d>.fld:last-child{flex:0 0 74px!important}   /* 기간은 좁게 → 날짜 칸을 넓게 */
   .frow.fr-d input[type=date]{padding-right:6px}.frow.fr-d input[type=date]::-webkit-calendar-picker-indicator{display:none}   /* 폰: 날짜 ▼ 없앰 (눌러도 달력은 열림) */   /* 구분·이동수단·식사, 여행의 주제·계절·예산은 폰에서도 한 줄 */
-  .costrow{grid-template-columns:84px minmax(0,1fr) 72px 32px;grid-template-areas:"k a c x" "m m m m" "t t t t" "p p p p"}
+  .costrow{grid-template-columns:68px minmax(0,1fr) 72px 32px;grid-template-areas:"k a c x" "m m m m" "t t t t" "p p p p"}
 }
 .frow>.fld{flex:1 1 0;min-width:0}
 .dlgbox .frow input[type=date],.dlgbox .frow input[type=time]{padding-left:6px;padding-right:4px}
@@ -1591,7 +1591,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .cedit .rcpt{margin:0}
 .cedit .ce1,.cedit .ce2,.cedit .ce3,.cedit .ce4{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .cedit select,.cedit input[type=text]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #cfd5de;background:#fff;min-width:0}
-.cedit #cfCat{flex:0 0 96px}.cedit #cfT{flex:1 1 100%}.cedit #cfA{flex:1 1 90px;text-align:right}.cedit #cfC{flex:0 0 76px}.cedit #cfM{flex:1 1 130px}
+.cedit #cfCat{flex:0 0 74px;font-size:12.5px;padding-left:8px;padding-right:2px;background-color:#f1f3f5;border-color:#e9ecef;color:#495057}.cedit #cfT{flex:1 1 100%}.cedit #cfA{flex:1 1 90px;text-align:right}.cedit #cfC{flex:0 0 76px}.cedit #cfM{flex:1 1 130px}
 .cedit .cfpaid{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#495057;cursor:pointer}
 .cedit .cfk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#495057;margin-left:auto}.cedit .cfk input{width:130px;text-align:right}
 .cedit .ce4 .sp{flex:1}.cedit .ce4 .btn{padding:6px 14px}
@@ -6209,6 +6209,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (tr) { var tf = tr.closest('.fld'); if (tf) { tf.hidden = true;   /* 가는 방법은 앞의 「이동」 일정 세부로 자동 표시 → 입력 칸 숨김 */ var lb = tf.querySelector('span'); if (lb) lb.textContent = '가는 방법'; } }
     };
     k.addEventListener('change', sync); sync();
+    // 구분·세부를 바꾸면 직접 고치지 않은 비용 줄의 비용 구분도 따라감 (설정 › 일정 구분의 「비용」)
+    var follow = function () {
+      var g = costCatGuess(k.value, sb.value);
+      Array.prototype.forEach.call(form.querySelectorAll('.costrow[data-auto] .cs-k'), function (x) {
+        if (g && !x.querySelector('option[value="' + g + '"]') && ![].some.call(x.options, function (o) { return o.text === g; })) { var o = document.createElement('option'); o.text = g; x.appendChild(o); }
+        if (g) x.value = g;
+      });
+    };
+    k.addEventListener('change', follow); sb.addEventListener('change', follow);
+    form.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('cs-k')) { var r = e.target.closest('.costrow'); if (r) delete r.dataset.auto; } });
   }
   function openForm(tab, id, preset) {
     var F = FORMS[tab];
@@ -6438,8 +6448,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var sb = $('dlgForm') && $('dlgForm').elements.namedItem('sub') ? $('dlgForm').elements.namedItem('sub').value : '';
     var cat = c.category || costCatGuess(kd, sb);
     if (cat && cats.indexOf(cat) < 0) cats = cats.concat([cat]);
-    return '<div class="costrow" data-cid="' + esc(c.cost_id || '') + '">' +
-      '<select class="cs-k" aria-label="비용 구분">' + (cats.length ? '' : '<option value="">구분</option>') + cats.map(function (k) { return '<option' + (k === cat ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select>' +
+    var auto = !c.category || (!c.cost_id && c.category === costCatGuess(kd, sb));
+    return '<div class="costrow" data-cid="' + esc(c.cost_id || '') + '"' + (auto ? ' data-auto="1"' : '') + '>' +
+      '<select class="cs-k" aria-label="비용 구분 (일정 구분으로 자동, 다르면 바꾸기)" title="일정 구분·세부로 자동으로 정해집니다. 다르면 눌러서 바꾸세요">' + (cats.length ? '' : '<option value="">구분</option>') + cats.map(function (k) { return '<option' + (k === cat ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select>' +
       '<input type="text" class="cs-t" placeholder="내용·비고 (예: 나고야역→사카에, 2명)" aria-label="비용 내용·비고" value="' + esc(c.title || '') + '">' +
       '<input type="text" class="cs-a amt" inputmode="decimal" placeholder="금액" aria-label="금액" value="' + esc(c.amount == null ? '' : fmtAmt(c.amount)) + '">' +
       '<select class="cs-c" aria-label="통화"' + (curs.length < 2 ? ' disabled' : '') + '>' + curs.map(function (u) { return '<option' + (u === cur ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select>' +
