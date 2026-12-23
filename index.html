@@ -795,6 +795,11 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .mpaddr{flex:1;min-width:200px;font-size:14px;font-weight:500}
 .mpbtns{display:flex;gap:8px}
 .addrrow{display:flex;gap:6px}
+.kbwrap{max-height:52vh;overflow:auto}.kbg{border:1px solid #e9ecef;padding:9px 11px;margin-bottom:8px}.kbg ul{margin:6px 0;padding-left:16px;font-size:13px}.kbg li{margin:2px 0}
+.kbgo{background:none;border:0;padding:0;color:#1971c2;cursor:pointer;text-align:left;font:inherit}.kbgo:hover{text-decoration:underline}
+.kbb{font-size:11px;background:#f1f3f5;color:#495057;padding:1px 5px;margin-right:5px}.kbact{font-size:12.5px;color:#495057}.kbact select{font:inherit;padding:2px 4px}
+.krrates{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:#495057;background:#f8f9fa;padding:8px 10px;margin:6px 0}.krrates b{color:#1864ab;font-weight:600}
+.krfix{margin-top:10px}.krfix>summary{cursor:pointer;font-size:12.5px;color:#868e96;padding:6px 0}
 .copykids{display:flex;align-items:center;gap:6px;font-size:13px;color:#1971c2;background:#e7f5ff;padding:7px 10px;margin:-4px 0 12px}
 .addrrow .pcbox{flex:1;position:relative;min-width:0}.pchide{display:none!important}
 .pcin{width:100%;box-sizing:border-box}
@@ -2518,7 +2523,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     // 순서: 설정 → 비용 구분 순서, 그 밖(준비물 등)은 금액이 있을 때만 뒤에
     var catKeys = ((ST.data && ST.data.codes && ST.data.codes.cost_category) || ['숙박', '교통', '식비', '쇼핑', '입장료', '기타']).slice();
     Object.keys(cats).forEach(function (k) { if (catKeys.indexOf(k) < 0 && cats[k] > 0) catKeys.push(k); });
-    var catItems = catKeys.map(function (k) { var v = cats[k] || 0; return { l: k, v: v, sub: catSum && v ? Math.round(v / catSum * 100) + '%' : '', col: CAT_COL[k] || '#868e96' }; });
+    var catItems = catKeys.map(function (k) { var v = cats[k] || 0; return { l: k, v: v, sub: catSum && v ? (v / catSum * 100).toFixed(1) + '%' : '', col: CAT_COL[k] || '#868e96' }; });
     var note = '';
     h += '<div class="hgrid2"><div class="hcard"><h4>' + (HY === 'all' ? '누적' : HY + '년') + ' 월별 여행 정산 비용' + '<small>' + (totAll ? '합계 ' + esc(shortWon(totAll)) : '') + '</small></h4>' + vcol(costItems, true) + note + '</div>' +
       '<div class="hcard"><h4>' + lab + ' 여행 정산 비용 구성<small>' + (catSum ? '합계 ' + esc(shortWon(catSum)) : '') + '</small></h4>' + vcol(catItems, catItems.length > 6) + note + '</div></div>';
@@ -5082,21 +5087,25 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var amt = num(e.local_amount);
     if (e.krw_billed !== '' && e.krw_billed != null) return { v: num(e.krw_billed), sure: e.billed_status === '확정' || e.currency === 'KRW' };
     if (e.currency === 'KRW') return { v: amt, sure: true };
-    // 이 여행의 환전 장부(넘어온 돈 + 이 여행 환전) 평균 환율
     var tid = S.data && S.data.trip ? String(S.data.trip.trip_id) : '';
+    // ① 환전해 둔 돈(트래블카드·현금): 그 결제수단의 이 여행 환전 평균 환율 → 확정
     var lg = ((ST.data && ST.data.ledger) || []).filter(function (x) { return x.trip_id === tid && x.currency === e.currency && x.rate > 0; });
     var l1 = lg.filter(function (x) { return String(x.method_id) === String(e.method_id); })[0];
     if (l1) return { v: Math.round(amt * l1.rate), sure: true, cost: true };
+    var ws = (ST.data && ST.data.wallets) || [];
+    var w = ws.filter(function (x) { return String(x.method_id) === String(e.method_id) && x.currency === e.currency && x.topup > 0; })[0];
+    if (w) return { v: Math.round(amt * w.krw / w.topup), sure: true, cost: true };
+    // ② 신용카드 등: 여행 종료일 환율(여행 중이면 오늘 환율)로 예상 → 청구액을 넣으면 그 금액으로 확정
+    var tf = TFX[tid], fr = tf && tf.list && tf.list.filter(function (x) { return x.cur === e.currency && x.ref > 0; })[0];
+    if (fr) return { v: Math.round(amt * fr.ref / (fr.unit || 1)), sure: false, est: tf.kind || 'now' };
+    // ③ 종료일 환율을 아직 못 받았으면 이 여행 환전 평균 → 예상
     if (lg.length) {
       var lf = 0, lk = 0; lg.forEach(function (x) { lf += x.inF + x.topF; lk += x.inK + x.topK; });
       if (lf > 0) return { v: Math.round(amt * lk / lf), sure: false };
     }
-    var ws = (ST.data && ST.data.wallets) || [];
-    var w = ws.filter(function (x) { return String(x.method_id) === String(e.method_id) && x.currency === e.currency && x.topup > 0; })[0];
-    if (w) return { v: Math.round(amt * w.krw / w.topup), sure: true, cost: true };
-    var tf = 0, tk = 0;
-    ws.forEach(function (x) { if (x.currency === e.currency) { tf += x.topup; tk += x.krw; } });
-    if (tf > 0) return { v: Math.round(amt * tk / tf), sure: false };
+    var tf2 = 0, tk = 0;
+    ws.forEach(function (x) { if (x.currency === e.currency) { tf2 += x.topup; tk += x.krw; } });
+    if (tf2 > 0) return { v: Math.round(amt * tk / tf2), sure: false };
     return { v: null, sure: false };
   }
   function krwText(k) { return k.v == null ? '환율 없음' : money(k.v, 'KRW') + (k.sure ? '' : ' (예상)'); }
@@ -5202,7 +5211,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }).join('');
     return '<div class="chart"><h4>' + esc(title || '분류별 지출') + '</h4><div class="dnut"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="' + r + '" fill="none" stroke="#eef3f8" stroke-width="20"/>' + arcs +
       '<text x="70" y="66" text-anchor="middle" class="dtx1">실행 합계</text><text x="70" y="86" text-anchor="middle" class="dtx2">' + esc(shortWon(total)) + '</text></svg>' +
-      '<ul>' + keys.map(function (k) { return '<li><i style="background:' + groups['__c' + k] + '"></i><span class="dk">' + esc(k) + '</span><em>' + esc(money(Math.round(groups[k]), 'KRW')) + '</em><b>' + Math.round(groups[k] / total * 100) + '%</b></li>'; }).join('') + '</ul></div></div>';
+      '<ul>' + keys.map(function (k) { return '<li><i style="background:' + groups['__c' + k] + '"></i><span class="dk">' + esc(k) + '</span><em>' + esc(money(Math.round(groups[k]), 'KRW')) + '</em><b>' + (groups[k] / total * 100).toFixed(1) + '%</b></li>'; }).join('') + '</ul></div></div>';
   }
   function shortWon(v) { return v >= 10000 ? (Math.round(v / 1000) / 10).toLocaleString() + '만원' : Math.round(v).toLocaleString() + '원'; }
   /* 일자별 계획·실행 비용 막대 (숙박·준비물 제외, 일정 비용만) */
@@ -5331,7 +5340,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     return '<div class="bars"><h4>' + title + '</h4>' + keys.map(function (k) {
       var col = /분류/.test(title) && CAT_COL[k] ? ' ;background:' + CAT_COL[k] : '';
       return '<div class="br"><span>' + esc(k) + '</span><span class="bt"><i style="width:' + Math.round(groups[k] / max * 100) + '%' + col + '"></i></span>' +
-        '<span class="v">' + esc(money(groups[k], 'KRW')) + '</span><span class="p">' + (total ? Math.round(groups[k] / total * 100) : 0) + '%</span></div>';
+        '<span class="v">' + esc(money(groups[k], 'KRW')) + '</span><span class="p">' + (total ? (groups[k] / total * 100).toFixed(1) : '0.0') + '%</span></div>';
     }).join('') + '</div>';
   }
 
@@ -5611,16 +5620,31 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     });
     if (!rows.length) return '';
     rows.sort(function (a, b) { return (a.dt + (a.tm || '')).localeCompare(b.dt + (b.tm || '')); });
-    var left = rows.filter(function (r) { return r.obj.krw_billed === '' || r.obj.krw_billed == null; }).length;
-    return '<div class="krwtbl"><h4>원화 청구액 입력</h4><div class="sub">카드 명세서가 오면 원화 금액을 넣으세요. 비워 두면 충전 환율이나 평균 환율로 계산합니다.' +
-      (left ? ' · 미입력 ' + left + '건' : ' · 모두 입력됨') + '</div>' +
-      rows.map(function (r) {
+    var hasB = function (r) { return r.obj.krw_billed !== '' && r.obj.krw_billed != null; };
+    // 환전해 둔 돈(트래블·현금)으로 낸 것은 환전 환율로 확정 → 입력할 것 없음. 입력란은 신용카드 등 예상값만
+    var est = rows.filter(function (r) { return hasB(r) || !r.k.sure; }), fixed = rows.filter(function (r) { return !hasB(r) && r.k.sure; });
+    var left = est.filter(function (r) { return !hasB(r); }).length;
+    var tid = String(S.data.trip.trip_id), unitOf = function (c) { return c === 'JPY' || c === 'VND' || c === 'IDR' ? 100 : 1; };
+    var cu = function (c) { return CUR_UNIT[c] || c; }, f1 = function (n) { return n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }); };
+    var rates = ((ST.data && ST.data.ledger) || []).filter(function (x) { return x.trip_id === tid && x.rate > 0; }).map(function (x) {
+      return '<span><b>' + esc(methodNameSafe(x.method_id)) + '</b> 평균 환율 ' + unitOf(x.currency) + cu(x.currency) + '당 ' + f1(x.rate * unitOf(x.currency)) + '원</span>';
+    });
+    var tf = TFX[tid];
+    (tf && tf.list || []).forEach(function (x) { if (x.ref > 0) rates.push('<span><b>신용카드 예상</b> ' + (tf.kind === 'end' ? '여행 종료일' : '오늘') + (x.refDate ? '(' + esc(String(x.refDate).slice(5).replace('-', '/')) + ')' : '') + ' 환율 ' + x.unit + cu(x.cur) + '당 ' + f1(x.ref) + '원</span>'); });
+    var row = function (r) {
         var has = r.obj.krw_billed !== '' && r.obj.krw_billed != null;
         return '<div class="kr"><span class="dt">' + esc(dotDate(r.dt).slice(5)) + '</span><span class="nm">' + esc(r.nm) + '</span>' +
           '<span class="mt">' + esc(r.m ? methodNameSafe(r.m) : '') + '</span><span class="am">' + esc(money(r.a, r.cur)) + '</span>' +
           '<span class="ex">' + (has ? '' : esc(krwText(r.k))) + '</span>' +
           '<input type="text" inputmode="decimal" class="amt' + (has ? ' ok' : '') + '" data-krw-tb="' + r.tb + '" data-krw-id="' + esc(r.id) + '" value="' + esc(has ? fmtAmt(r.obj.krw_billed) : '') + '" placeholder="원화" aria-label="원화 청구액"></div>';
-      }).join('') + '</div>';
+    };
+
+    return '<div class="krwtbl"><h4>원화 청구액 입력</h4>' +
+      (rates.length ? '<div class="krrates">' + rates.join('') + '</div>' : '') +
+      '<div class="sub">신용카드 등은 위 예상 환율로 계산해 두었습니다. 카드 명세서가 오면 원화 청구액을 넣으면 그 금액으로 정산됩니다.' +
+      (est.length ? (left ? ' · 미입력 ' + left + '건' : ' · 모두 입력됨') : ' · 입력할 것이 없습니다') + '</div>' +
+      est.map(row).join('') +
+      (fixed.length ? '<details class="krfix"><summary>환전한 돈(트래블카드·현금)으로 낸 ' + fixed.length + '건 — 환전 평균 환율로 확정</summary>' + fixed.map(row).join('') + '</details>' : '') + '</div>';
   }
   document.addEventListener('change', function (e) {
     var inp = e.target.closest && e.target.closest('[data-krw-tb]');
@@ -6678,7 +6702,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function openKinds() {
     var form = $('dlgForm'), ks = KD() || [];
     var tops = ks.filter(function (k) { return !k.sub; });
-    form.innerHTML = '<h2>일정 구분 편집</h2><div class="meta" style="margin-bottom:10px">일정과 버킷리스트가 같이 씁니다. 이름을 바꾸면 그 일정·버킷도 함께 바뀌고, 쓰고 있는 구분·세부는 지울 수 없습니다.<br>' +
+    form.innerHTML = '<h2>일정 구분 편집</h2><div class="meta" style="margin-bottom:10px">일정과 버킷리스트가 같이 씁니다. 이름을 바꾸면 그 일정·버킷도 함께 바뀌고, 쓰고 있는 구분·세부를 지우면 어떤 일정이 쓰는지 보여 주고 정리할 수 있습니다.<br>' +
       '역할: 숙소·이동·식사는 앱이 판단에 씀 (이동 = 버킷·주변 추천에서 빠짐, 세부가 이동수단) · 추천: 추천 장소 종류와 연결 · 세부는 고르지 않아도 됩니다.</div>' +
       '<div id="klist" class="klist">' + tops.map(function (t) { return kTopBlock(t, ks.filter(function (k) { return k.sub && k.kind === t.kind; })); }).join('') + '</div>' +
       '<button type="button" class="btn sub" data-kadd style="margin-top:8px">+ 구분 추가</button>' +
@@ -6709,7 +6733,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (mv.dataset.kmv === '1' && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
     }
   });
-  function saveKindsForm(form) {
+  function saveKindsForm(form, resolve) {
     var rows = [], err = '';
     Array.prototype.forEach.call(form.querySelectorAll('.ktop'), function (b) {
       var nm = b.querySelector('.k-name').value.trim(), ok = b.dataset.oldKind || '';
@@ -6724,7 +6748,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     });
     if (err) { $('formErr').textContent = err; return; }
     busy(true);
-    call('saveKinds', rows).then(function (list) {
+    call('saveKinds', rows, resolve ? { resolve: resolve } : null).then(function (list) {
       S.kinds = list; if (ST.data) { ST.data.kinds = list; ST.data.codes.plan_kind = kTops().map(function (k) { return k.kind; }); ST.data.codes.bucket_topic = kBucketTops(); }
       S.bucketTopics = kBucketTops(); kdClass();
       var bt = rows.filter(function (r) { return !r.sub && r.old_kind === BK.topic; })[0]; if (BK.topic !== '전체') BK.topic = bt ? bt.kind : '전체';
@@ -6733,7 +6757,42 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (S.view === 'settings') renderSettings();
       if (S.view === 'bucket') openBucket(null, true);
       if (S.data && S.trip) reloadPlan();
-    }).catch(function (x) { busy(false); $('formErr').textContent = x.message || x; });
+    }).catch(function (x) {
+      busy(false);
+      var m = String(x && x.message || x), at = m.indexOf('KINDBUSY:');
+      if (at >= 0) { try { return kindsBusy(form, JSON.parse(m.slice(at + 9)), rows); } catch (e2) {} }
+      $('formErr').textContent = m;
+    });
+  }
+  /* 쓰고 있는 구분·세부를 지울 때: 어떤 일정·버킷이 쓰는지 보여 주고 처리 방법을 고름 */
+  function kindsBusy(form, need, rows) {
+    var tops = rows.filter(function (r) { return !r.sub; }).map(function (r) { return r.kind; });
+    var h = need.map(function (g, n) {
+      var lab = g.sub ? g.kind + '│' + g.sub : g.kind;
+      var uses = g.uses.slice(0, 30).map(function (u) {
+        if (u.t === 'b') return '<li><span class="kbb">버킷</span>' + esc(u.name) + '</li>';
+        return '<li><button type="button" class="kbgo" data-trip="' + esc(u.trip) + '" data-id="' + esc(u.id) + '" data-date="' + esc(u.date) + '">' +
+          esc((u.tripName ? u.tripName + ' · ' : '') + String(u.date || '').slice(5).replace('-', '/') + ' ' + (u.time || '') + ' ' + u.name) + '</button></li>';
+      }).join('') + (g.uses.length > 30 ? '<li class="meta">… ' + (g.uses.length - 30) + '개 더</li>' : '');
+      var act = g.sub ? '<div class="kbact">→ 「' + esc(g.kind) + '」로만 남기고 세부를 비웁니다</div>'
+        : '<div class="kbact">→ 옮길 구분 <select data-kbto="' + n + '">' + tops.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select> (세부는 비움)</div>';
+      return '<div class="kbg"><b>「' + esc(lab) + '」</b> ' + g.uses.length + '개에서 쓰는 중<ul>' + uses + '</ul>' + act + '</div>';
+    }).join('');
+    var m = miniOpen('쓰고 있는 구분 삭제', '<div class="kbwrap">' + h + '</div><p class="meta" style="margin:8px 0 0">일정을 누르면 그 일정으로 가서 직접 고칠 수 있습니다 (편집 내용은 저장되지 않음).</p>',
+      '<span style="flex:1"></span><button type="button" class="btn sub" id="kbNo">취소</button><button type="button" class="btn" id="kbOk">정리하고 삭제</button>');
+    $('kbNo').onclick = function () { miniClose(); };
+    $('kbOk').onclick = function () {
+      var res = {};
+      need.forEach(function (g, n) { var sel = m.querySelector('[data-kbto="' + n + '"]'); res[g.kind + '\u0001' + (g.sub || '')] = g.sub ? '' : (sel ? sel.value : ''); });
+      miniClose(); saveKindsForm(form, res);
+    };
+    m.addEventListener('click', function (e) {
+      var b = e.target.closest('.kbgo'); if (!b) return;
+      miniClose(); closeForm();
+      var id = b.dataset.id, tid = b.dataset.trip;
+      if (S.view === 'trip' && S.trip === String(tid) && itemById(id)) { S.tab = 'plan'; renderTab(); goItem(id); }
+      else { S.resume = { trip: tid, tab: 'plan', day: b.dataset.date, sel: id }; openTrip(tid); }
+    });
   }
   $('dlgForm').addEventListener('click', function (e) {
     if (e.target.closest('[data-tadd]')) {
