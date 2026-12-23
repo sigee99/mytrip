@@ -1438,8 +1438,10 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 @media (min-width:901px){
   .hleft{position:relative}
   .hleft.deco{background:#eaf3fb var(--deco) center/cover no-repeat}
-  .hleft.deco .hover,.hleft.deco .hnext.none{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 6px 24px rgba(0,30,60,.15)}
-  .hleft.deco .hnext.none{padding:24px 22px}
+  .hleft.deco{scrollbar-gutter:auto}
+  .hleft.deco .hover,.hleft.deco .hnext.none{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:0!important;box-shadow:none!important;margin-left:-20px;margin-right:-20px}
+  .hleft.deco .hover{padding-left:38px;padding-right:38px}
+  .hleft.deco .hnext.none{padding:24px 38px}
   .hdx{display:none;position:absolute;top:10px;right:10px;z-index:2;width:28px;height:28px;border:0;border-radius:50%!important;background:rgba(0,0,0,.35);color:#fff;font-size:14px;line-height:28px;cursor:pointer;padding:0;opacity:.55;transition:opacity .15s,background .15s}
   .hleft.deco .hdx{display:block}.hleft.deco .hdx:hover{opacity:1;background:rgba(201,42,42,.85)}
   .hcap{position:absolute;right:14px;bottom:10px;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
@@ -2449,6 +2451,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var b = document.querySelector('.hleft'); if (!b) return;
       b.style.setProperty('--deco', 'url("' + p.u.replace(/"/g, '%22') + '")'); b.classList.add('deco');
       var c = $('hcap'); if (c) c.textContent = [p.n, p.t].filter(Boolean).join(' · ');
+      decoFit();
     };
     var paint = function () {
       if (DECO.pick) return show(DECO.pick);
@@ -2473,6 +2476,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (first) paint();
     }).catch(function () { DECO.got = false; });
   }
+  function decoFit() {   // 빈 여행 안내 박스 아래 끝 = 왼쪽 메뉴 여행 목록 끝
+    var box = document.querySelector('.hleft.deco .hnext.none'), tl = $('tripList');
+    if (!box || !tl) return;
+    box.style.minHeight = '';
+    var h = tl.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+    if (h > box.offsetHeight) box.style.minHeight = Math.round(h) + 'px';
+  }
+  window.addEventListener('resize', function () { decoFit(); });
   function decoDel() {
     var p = DECO.pick; if (!p) return;
     askMini('사진 지우기', '<b>' + esc([p.n, p.t].filter(Boolean).join(' · ') || '이 사진') + '</b> 사진을 지울까요?<br>메인과 여정 사진 띠에서 빠지고, 다시 가져오지 않습니다.', '지우기').then(function () {
