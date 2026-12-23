@@ -800,6 +800,7 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .kbb{font-size:11px;background:#f1f3f5;color:#495057;padding:1px 5px;margin-right:5px}.kbact{font-size:12.5px;color:#495057}.kbact select{font:inherit;padding:2px 4px}
 .krrates{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:#495057;background:#f8f9fa;padding:8px 10px;margin:6px 0}.krrates b{color:#1864ab;font-weight:600}
 .krfix{margin-top:10px}.krfix>summary{cursor:pointer;font-size:12.5px;color:#868e96;padding:6px 0}
+.feechk{display:flex;align-items:center;gap:6px;font-size:13px;margin:-2px 0 8px;color:#495057}.feechk input{width:16px;height:16px;margin:0}
 .copykids{display:flex;align-items:center;gap:6px;font-size:13px;color:#1971c2;background:#e7f5ff;padding:7px 10px;margin:-4px 0 12px}
 .addrrow .pcbox{flex:1;position:relative;min-width:0}.pchide{display:none!important}
 .pcin{width:100%;box-sizing:border-box}
@@ -5542,6 +5543,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var planC = [], doneC = [];
     live.forEach(function (i) { planC = planC.concat(itemCosts(i)); doneC = doneC.concat(itemCosts(i, true)); });
     planC = planC.concat(extra, prepCosts(true)); doneC = doneC.concat(extraCosts(true), prepCosts(false));
+    // 현금 인출 수수료 (환전·충전 기록): 카드의 그 인출 환율로 확정
+    var fees = (((ST.data && ST.data.topups) || []).filter(function (x) { return String(x.trip_id) === String(t.trip_id) && x.from_method_id && num(x.fee_amount) > 0; })).map(function (x) {
+      var f = num(x.foreign_amount), k = num(x.krw_amount);
+      return { v: f ? Math.round(num(x.fee_amount) * k / f) : 0, sure: true, cat: '수수료', m: x.from_method_id };
+    });
+    planC = planC.concat(fees); doneC = doneC.concat(fees);
     var plan = sum(planC), total = sum(doneC), pend = doneC.filter(function (c) { return !c.sure; }).length;
     var byCat = {}, byMethod = {};
     doneC.forEach(function (c) {
@@ -5790,6 +5797,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       { k: 'date', l: '날짜', type: 'date', req: 1 },
       { k: 'currency', l: '통화', type: 'select', code: 'currency', req: 1, def: 'JPY' },
       { k: 'foreign_amount', l: '외화 금액', type: 'number', req: 1 },
+      { k: 'fee_amount', l: '인출 수수료 (외화)', type: 'number', ph: '예: 110' },
       { k: 'krw_amount', l: '원화 금액 (실제로 빠져나간 돈)', type: 'number' },
       { k: 'memo', l: '메모', type: 'textarea', ph: '예: SOL 앱 충전, 신한은행 지점 수령' }
     ] }
@@ -6106,7 +6114,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         table(sortHeads('fx', ['날짜', '여행', '결제수단', '외화', '원화', '환율', '메모']),
           sortRows('fx', d.topups).map(function (t) {
             return { id: t.topup_id, cells: [esc(t.date), t.trip_id ? esc(tripTitleOf(t.trip_id)) : '<span class="muted">미지정</span>', t.from_method_id ? esc(methodName(t.from_method_id) + ' → ' + methodName(t.method_id)) + ' <span class="muted">인출</span>' : esc(methodName(t.method_id)),
-              esc(money(t.foreign_amount, t.currency)), esc(money(t.krw_amount, 'KRW')),
+              esc(money(t.foreign_amount, t.currency)) + (num(t.fee_amount) ? ' <span class="muted">(수수료 ' + esc(money(t.fee_amount, t.currency)) + ')</span>' : ''), esc(money(t.krw_amount, 'KRW')),
               esc(rateText(t.krw_amount, t.foreign_amount, t.currency)), esc(t.memo)] };
           }), [0, 0, 0, 0, 1, 1, 1], [3, 4, 5]);
     }
@@ -6492,9 +6500,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       };
     }
     if (tab === 'bucket' && KD() && el('sub')) kindWire(form, el, 'topic');
-    if (tab === 'fx_topups' && el('from_method_id')) {   // 인출이면 원화 칸 숨김 (카드 평균 환율로 자동)
-      var fxw = function () { var k = el('krw_amount').closest('.fld'); if (k) k.hidden = !!el('from_method_id').value; };
-      el('from_method_id').addEventListener('change', fxw); fxw();
+    if (tab === 'fx_topups' && el('from_method_id')) {   // 인출이면 원화 칸 숨김 (카드 평균 환율로 자동) + 수수료 (기본: 수수료 없음)
+      var feeF = el('fee_amount').closest('.fld'), feeL = document.createElement('label');
+      feeL.className = 'feechk'; feeL.innerHTML = '<input type="checkbox" id="feeNone"' + (num(el('fee_amount').value) ? '' : ' checked') + '> 수수료 없음';
+      if (feeF) feeF.parentNode.insertBefore(feeL, feeF);
+      var fxw = function () {
+        var tr = !!el('from_method_id').value, none = $('feeNone').checked;
+        var k = el('krw_amount').closest('.fld'); if (k) k.hidden = tr;
+        feeL.hidden = !tr; if (feeF) feeF.hidden = !tr || none;
+        if (!tr || none) el('fee_amount').value = '';
+      };
+      el('from_method_id').addEventListener('change', fxw); $('feeNone').addEventListener('change', function () { fxw(); if (!$('feeNone').checked) el('fee_amount').focus(); }); fxw();
     }
     if (tab === 'fx_topups') {
       var upd = function () {
