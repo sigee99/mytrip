@@ -1549,6 +1549,10 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .dib .ic{width:17px;height:17px}.dib:hover{background:#eef5fc}
 .dib.del{color:#c92a2a;border-color:#f1b0b0}.dib.del.sure{background:#c92a2a;color:#fff;border-color:#c92a2a}
 .dhd h2 .stnow{font-size:12px;margin-left:8px;vertical-align:3px}
+.dhd h2 .dtime{display:inline-flex;vertical-align:4px;margin-left:10px}
+.dhd h2 .dtime .tsel{display:inline-flex;align-items:center;gap:3px}
+.dhd h2 .dtime select{font:inherit;font-size:13px;font-weight:500;padding:3px 4px;height:30px;width:auto;min-width:54px;border:1px solid #ced4da;background:#fff;color:#1864ab}
+.dhd h2 .dtime b{font-size:13px;color:#868e96}
 /* 제목이 두 줄이 돼도 날씨와 붙게, 내 위치 거리 줄은 위아래 여유 */
 .dhd{row-gap:6px;margin-bottom:8px}
 /* 폰: 상세 지도 아래 버튼 4개를 한 줄로 */
@@ -3041,7 +3045,18 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var w = e.target.closest && e.target.closest('.tsel'); if (!w) return;
     var h = w.querySelector('.th').value, m = w.querySelector('.tm').value;
     w.querySelector('input[type=hidden]').value = h ? h + ':' + m : '';
+    var dt = w.closest('.dtime'); if (dt) dtimeSave(dt.dataset.id, h ? h + ':' + m : '');   // 상세 제목 옆 시간: 바꾸면 바로 저장
   });
+  function dtimeSave(id, v) {
+    if (snapGuard()) { renderDetail(); return; }
+    var item = itemById(id); if (!item) return;
+    var old = String(item.time || '');
+    if (old === v) return;
+    item.time = v; renderList(); renderDetail();
+    call('savePlanItemLoad', { item_id: item.item_id, trip_id: S.trip, time: v }).then(function (r) {
+      toast('시간 ' + (old || '없음') + ' → ' + (v || '없음') + ' 저장'); ST.stale = true; applyPlan(r.plan, String(item.item_id));
+    }).catch(function (x) { toast('저장 실패: ' + (x.message || x)); item.time = old; reloadPlan(String(item.item_id)); });
+  }
 
   /* ---------- 목록에서 바로 수정 ---------- */
   var INL_CODES = { event: 'plan_event', kind: 'plan_kind', transport: 'transport', meal: 'meal' };
@@ -4992,7 +5007,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       ib('copy-item', 'copyi', '복사 (같은 곳 또 가기)') + ib('edit-item', 'edit', '수정') + ib('add-after', 'plus', '다음에 일정 추가') + ib('del-item', 'trash', '삭제 (두 번 누르기)', 'del') + '</span></div>';
     // 제목 + ★ + 상태(완료·취소일 때만)
     var stc = i.status === '완료' ? 'done' : i.status === '취소' ? 'cancel' : '';
-    h += '<div class="dhd"><h2>' + esc(i.title || (p && p.name) || '') + starBtn(i, true) +
+    h += '<div class="dhd"><h2>' + esc(i.title || (p && p.name) || '') + (i.status === '취소' ? '' : '<span class="dtime" data-id="' + esc(i.item_id) + '">' + timeSel('dtSel', 'dtime', i.time) + '</span>') + starBtn(i, true) +
       (stc ? '<span class="stnow ' + stc + '">' + esc(i.status) + (i.status === '완료' && i.actual_time ? ' · ' + esc(i.actual_time) : '') + '</span>' : '') + nsrc(i, true) +
       '</h2><span class="wx" id="wx"></span></div><div class="wxh" id="wxh" hidden></div>' + gd(ptOf(i), true);
     if (p) {
