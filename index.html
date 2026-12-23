@@ -1080,6 +1080,11 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .chip.kd{color:var(--kc,#495057);background:color-mix(in srgb,var(--kc,#495057) 11%,#fff)}
 /* 체크 애니메이션 */
 .ck i{transition:background .2s,border-color .2s}
+/* 하부일정: 체크·번호 색을 한 톤 낮춰 주일정과 구분 */
+.list .it.child.done .ck i{background:#8fd4ac;border-color:#8fd4ac}
+.list .it.child .ck i{border-color:#c5d9ec}
+.list .it.child .rno i{background:#8ec2ee;opacity:1}
+.list .it.child .rno i.done{background:#8fd4ac}
 .ck i.pop{animation:ckpop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes ckpop{0%{transform:scale(.6)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
 /* 다음 일정 카드 */
