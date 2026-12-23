@@ -5784,12 +5784,13 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       { k: 'memo', l: '메모', type: 'textarea' }
     ] },
     fx_topups: { title: '환전·충전', id: 'topup_id', fields: [
-      { k: 'method_id', l: '결제수단', type: 'select', src: 'wallets', req: 1 },
+      { k: 'method_id', l: '결제수단 (받는 곳)', type: 'select', src: 'wallets', req: 1 },
+      { k: 'from_method_id', l: '옮겨 온 곳 (트래블카드에서 현금 인출할 때만)', type: 'select', src: 'wallets', help: '고르면 그 카드에서 빠지고 여기에 더해집니다 · 원화는 카드의 이 여행 평균 환율로 자동' },
       { k: 'trip_id', l: '여행', type: 'select', src: 'opentrips', req: 1, def: defTopupTrip, help: '이 돈을 쓸 여행 · 남으면 다음 여행으로 이월됩니다' },
       { k: 'date', l: '날짜', type: 'date', req: 1 },
       { k: 'currency', l: '통화', type: 'select', code: 'currency', req: 1, def: 'JPY' },
       { k: 'foreign_amount', l: '외화 금액', type: 'number', req: 1 },
-      { k: 'krw_amount', l: '원화 금액 (실제로 빠져나간 돈)', type: 'number', req: 1 },
+      { k: 'krw_amount', l: '원화 금액 (실제로 빠져나간 돈)', type: 'number' },
       { k: 'memo', l: '메모', type: 'textarea', ph: '예: SOL 앱 충전, 신한은행 지점 수령' }
     ] }
   };
@@ -6092,13 +6093,19 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           '<dt>환전·충전</dt><dd>' + esc(money(w.topup, w.currency)) + '</dd>' +
           '<dt>원화 합계</dt><dd>' + esc(money(w.krw, 'KRW')) + '</dd>' +
           '<dt>평균 환율</dt><dd>' + esc(rateText(w.krw, w.topup, w.currency) || '—') + '</dd>' +
+          (w.out ? '<dt>현금 인출</dt><dd>' + esc(money(w.out, w.currency)) + '</dd>' : '') +
           '<dt>지출 사용</dt><dd>' + esc(money(w.spent, w.currency)) + '</dd></dl>' +
-          '<button class="btn sub waladd" data-add="fx_topups" data-mid="' + esc(w.method_id) + '" data-cur="' + esc(w.currency) + '">+ 추가</button></div>';
+          '<button class="btn sub waladd" data-add="fx_topups" data-mid="' + esc(w.method_id) + '" data-cur="' + esc(w.currency) + '">+ 추가</button>' +
+          (function () {   // 트래블카드 등: 같은 통화 현금 지갑으로 인출
+            var cash = d.wallets.filter(function (x) { return x.currency === w.currency && x.method_id !== w.method_id && ((d.methods || []).filter(function (m) { return String(m.method_id) === String(x.method_id); })[0] || {}).type === '현금'; })[0];
+            var me = (d.methods || []).filter(function (m) { return String(m.method_id) === String(w.method_id); })[0] || {};
+            return cash && me.type !== '현금' ? '<button class="btn sub waladd" data-add="fx_topups" data-mid="' + esc(cash.method_id) + '" data-from="' + esc(w.method_id) + '" data-cur="' + esc(w.currency) + '">→ 현금 인출</button>' : '';
+          })() + '</div>';
       }).join('') : '') + '<button class="wal walnew" data-add="payment_methods" data-fxnew="1"><b>+ 항목 추가</b><span>현금, 트래블카드 등<br>외화 잔액을 관리할 결제수단</span></button></div>' +
-        '<div class="bar"><span class="meta">현금 환전, 트래블카드 충전 기록</span></div>' +
+        '<div class="bar"><span class="meta">현금 환전, 트래블카드 충전, 현금 인출 기록</span></div>' +
         table(sortHeads('fx', ['날짜', '여행', '결제수단', '외화', '원화', '환율', '메모']),
           sortRows('fx', d.topups).map(function (t) {
-            return { id: t.topup_id, cells: [esc(t.date), t.trip_id ? esc(tripTitleOf(t.trip_id)) : '<span class="muted">미지정</span>', esc(methodName(t.method_id)),
+            return { id: t.topup_id, cells: [esc(t.date), t.trip_id ? esc(tripTitleOf(t.trip_id)) : '<span class="muted">미지정</span>', t.from_method_id ? esc(methodName(t.from_method_id) + ' → ' + methodName(t.method_id)) + ' <span class="muted">인출</span>' : esc(methodName(t.method_id)),
               esc(money(t.foreign_amount, t.currency)), esc(money(t.krw_amount, 'KRW')),
               esc(rateText(t.krw_amount, t.foreign_amount, t.currency)), esc(t.memo)] };
           }), [0, 0, 0, 0, 1, 1, 1], [3, 4, 5]);
@@ -6485,6 +6492,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       };
     }
     if (tab === 'bucket' && KD() && el('sub')) kindWire(form, el, 'topic');
+    if (tab === 'fx_topups' && el('from_method_id')) {   // 인출이면 원화 칸 숨김 (카드 평균 환율로 자동)
+      var fxw = function () { var k = el('krw_amount').closest('.fld'); if (k) k.hidden = !!el('from_method_id').value; };
+      el('from_method_id').addEventListener('change', fxw); fxw();
+    }
     if (tab === 'fx_topups') {
       var upd = function () {
         $('ratePrev').textContent = rateText(unAmt(el('krw_amount').value), unAmt(el('foreign_amount').value), el('currency').value);
@@ -7057,6 +7068,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       obj[f.k] = f.type === 'number' ? (unAmt(v) === '' ? '' : Number(unAmt(v))) : v;
     });
     if (!err && tab === 'payment_methods' && obj.fx_wallet === 'Y' && !obj.wallet_currency) err = '외화 잔액을 관리하려면 외화 통화를 고르세요.';
+    if (!err && tab === 'fx_topups' && !obj.from_method_id && obj.krw_amount === '') err = '원화 금액을 입력하세요.';
+    if (tab === 'fx_topups' && obj.from_method_id) obj.krw_amount = '';   // 인출: 서버가 카드 평균 환율로 계산
     if (!err && tab === 'trips' && !!obj.start_date !== !!obj.end_date) err = '시작일과 종료일을 둘 다 넣거나 둘 다 비워 두세요.';
     if (!err && tab === 'trips' && obj.start_date && obj.end_date < obj.start_date) err = '종료일이 시작일보다 빠릅니다.';
     var stays = [];
@@ -7247,7 +7260,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (ad) {
       closeNav();
       var pre = ad.dataset.add === 'bucket' && BK.topic && BK.topic !== '전체' ? { topic: BK.topic } :
-        ad.dataset.mid ? { method_id: ad.dataset.mid, currency: ad.dataset.cur || 'JPY' } :
+        ad.dataset.mid ? { method_id: ad.dataset.mid, currency: ad.dataset.cur || 'JPY', from_method_id: ad.dataset.from || '' } :
         ad.dataset.fxnew ? { fx_wallet: 'Y', wallet_currency: 'JPY' } : undefined;
       ensureST().then(function () { openForm(ad.dataset.add, null, pre); }); return;
     }
