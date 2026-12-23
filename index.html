@@ -1435,6 +1435,14 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .hsplit{flex:1;display:grid;grid-template-columns:1fr 1.9fr;min-height:0}
 .hleft,.hright{overflow-y:auto;scrollbar-gutter:stable;padding:18px 20px 40px;display:flex;flex-direction:column;gap:12px}
 .hleft{background:#eaf3fb;border-right:1px solid var(--line)}
+@media (min-width:901px){
+  .hleft{position:relative}
+  .hleft.deco{background:#eaf3fb var(--deco) center/cover no-repeat}
+  .hleft.deco .hover,.hleft.deco .hnext.none{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 6px 24px rgba(0,30,60,.15)}
+  .hleft.deco .hnext.none{padding:24px 22px}
+  .hcap{position:absolute;right:14px;bottom:10px;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+}
+@media (max-width:900px){.hcap{display:none}}
 .hnext{position:relative;background:#0b4f93;color:#fff;padding:16px 22px 14px;cursor:pointer;overflow:hidden}
 .hnext.img{background:linear-gradient(180deg,rgba(6,35,75,.25),rgba(6,35,75,.85)),var(--hi) center/cover}
 .hnext:not(.none):hover{outline:2px solid #00b4ec}
@@ -2409,7 +2417,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var cur = live.filter(function (t) { return t.start_date <= td && td <= t.end_date; })[0];
     var next = cur || live.filter(function (t) { return t.start_date > td; }).sort(function (a, b) { return String(a.start_date).localeCompare(String(b.start_date)); })[0];
     var over = trips.filter(function (t) { return tripState(t).k === 'over'; });
-    $('homeBody').innerHTML = '<div class="hsplit"><div class="hleft">' + over.map(overCard).join('') + homeLeft(next, !!cur) + '</div><div class="hright">' + homeRight(trips, td) + '</div></div>';
+    $('homeBody').innerHTML = '<div class="hsplit"><div class="hleft">' + over.map(overCard).join('') + homeLeft(next, !!cur) + '<div class="hcap" id="hcap"></div></div><div class="hright">' + homeRight(trips, td) + '</div></div>';
+    homeDeco();
     fitHomePic();
   }
   // 왼쪽 사진 아래 끝선 = 오른쪽 두 번째 줄(환율·버킷) 박스 아래 끝선
@@ -2428,6 +2437,35 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     };
     fit();
     if (window.ResizeObserver) { HPIC_RO = new ResizeObserver(fit); HPIC_RO.observe(g); HPIC_RO.observe(document.querySelector('#homeBody .hright')); }
+  }
+  /* 메인 왼쪽 칸 장식 사진: 저장된 명소 사진 중 무작위 1장 (목록은 기기에 보관, 접속마다 한 번 새로 받음) */
+  var DECO = { list: null, got: false };
+  function homeDeco() {
+    if (window.matchMedia && matchMedia('(max-width:900px)').matches) return;   // 폰은 사진 없음
+    var paint = function () {
+      var l = DECO.list || [], box = document.querySelector('.hleft'); if (!l.length || !box) return;
+      var pool = l.slice().sort(function () { return Math.random() - 0.5; });
+      var tryOne = function () {
+        var p = pool.shift(); if (!p) return;
+        var im = new Image();
+        im.onload = function () {
+          var b = document.querySelector('.hleft'); if (!b) return;
+          b.style.setProperty('--deco', 'url("' + p.u.replace(/"/g, '%22') + '")'); b.classList.add('deco');
+          var c = $('hcap'); if (c) c.textContent = [p.n, p.t].filter(Boolean).join(' · ');
+        };
+        im.onerror = tryOne; im.src = p.u;
+      };
+      tryOne();
+    };
+    if (!DECO.list) { var sv = lsGet('myTrip.deco'); if (sv && sv.length) DECO.list = sv; }
+    if (DECO.list) paint();
+    if (DECO.got) return;
+    DECO.got = true;
+    call('getDecoPhotos').then(function (l) {
+      if (!l || !l.length) return;
+      var first = !DECO.list; DECO.list = l; lsSet('myTrip.deco', l.slice(0, 60));
+      if (first) paint();
+    }).catch(function () { DECO.got = false; });
   }
   function homeLeft(t, cur) {
     if (!t) return '<div class="hnext none"><div class="hnin"><em>다가오는 여행이 없어요,</em><b>다음 여행을 준비하세요.</b><span>myTrip과 함께 여행 계획을 세워보세요.</span>' +
