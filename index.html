@@ -3060,8 +3060,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var item = itemById(id); if (!item) return;
     var old = String(item.time || '');
     if (old === v) return;
+    var o = { item_id: item.item_id, trip_id: S.trip, time: v };
+    if (item.status === '완료' && item.actual_time && v) { o.actual_time = v; item.actual_time = v; }   // 완료한 일정: 고친 시간이 실제 한 시간 → 「완료 · 시각」도 같이
     item.time = v; renderList(); renderDetail();
-    call('savePlanItemLoad', { item_id: item.item_id, trip_id: S.trip, time: v }).then(function (r) {
+    call('savePlanItemLoad', o).then(function (r) {
       toast('시간 ' + (old || '없음') + ' → ' + (v || '없음') + ' 저장'); ST.stale = true; applyPlan(r.plan, String(item.item_id));
     }).catch(function (x) { toast('저장 실패: ' + (x.message || x)); item.time = old; reloadPlan(String(item.item_id)); });
   }
