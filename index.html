@@ -817,6 +817,10 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .whlist tr.wh-in td,.whlist tr.wh-adj td{background:#f4fbf6}.whlist tr.wh-xfer td,.whlist tr.wh-fee td{background:#fff9db}
 .fxtag{display:inline-block;font-size:11px;padding:1px 6px;margin-right:6px;border-radius:3px;vertical-align:1px}
 .fxtag.xf{background:#fff3bf;color:#9c6500}.fxtag.fee{background:#ffe3e3;color:#c92a2a;margin:3px 0 0}.fxtag.adj{background:#f1f3f5;color:#495057}.fxnk{color:#c92a2a}
+.kgone{border-color:#fa5252!important;color:#c92a2a!important;background:#fff5f5!important}
+.mmbox{background:#fff;border:1px solid var(--line);padding:14px 16px;margin:14px 0}.mmbox h4{margin:0 0 8px}.mmbox h4 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:8px}.mmbox h5{margin:12px 0 6px;font-size:13px;color:#495057}
+.mmr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f1f3f5;font-size:13px}.mmr .mmn{flex:1;min-width:0}.mmr .mma{font-variant-numeric:tabular-nums}.mmr .mmv{color:#c92a2a;font-size:12px;white-space:nowrap}
+.mmr select{font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid var(--line);max-width:46%}
 .kbli{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:2px 0}.kbli .kbgo,.kbli .kbn{flex:1;min-width:0;text-align:left}
 .kbpick{flex:none;max-width:52%;font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid var(--line);background:#fff}.kbpick.touched{border-color:#00b4ec;background:#f5fcff}
 .bkstar{border:0;background:none;font-size:18px;line-height:1;color:#adb5bd;cursor:pointer;padding:2px 6px}.bkstar.on{color:#f59f00}.bkstar:hover{color:#f59f00}
@@ -1935,7 +1939,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function snapSave() {
     clearTimeout(snapT);
     snapT = setTimeout(function () {
-      try { localStorage.setItem(SNAP_KEY, JSON.stringify({ t: Date.now(), trips: S.trips, bucketTopics: S.bucketTopics, kinds: S.kinds, plans: S.plans, settings: ST.data, trip: S.trip })); }
+      try { localStorage.setItem(SNAP_KEY, JSON.stringify({ t: Date.now(), dver: S.dver || '', trips: S.trips, bucketTopics: S.bucketTopics, kinds: S.kinds, plans: S.plans, settings: ST.data, trip: S.trip })); }
       catch (e) { try { localStorage.removeItem(SNAP_KEY); } catch (x) {} }
     }, 800);
   }
@@ -1946,6 +1950,18 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function hm(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function snapGuard() { if (S.snap) { toast(S.offline ? '연결이 없어 고칠 수 없습니다 (저장본 보기 중)' : '최신 내용을 받는 중입니다. 잠시 뒤에 다시 눌러 주세요'); return true; } return false; }
+  /* 저장해 둔 여행 일정 이어 쓰기: 데이터 판 번호(dver)가 같으면 그대로 쓰고(바로 보임), 다르면 보이는 건 그대로 두고 뒤에서 새로 받음 */
+  var PLAN_STALE = {};
+  function mergeBoot(b, old, oldVer) {
+    old = old || {};
+    var fresh = b.plans || {}, same = !!(b.dver && oldVer && String(b.dver) === String(oldVer));
+    var out = {};
+    Object.keys(old).forEach(function (k) { out[k] = old[k]; if (!same && !fresh[k]) PLAN_STALE[k] = 1; });
+    Object.keys(fresh).forEach(function (k) { out[k] = fresh[k]; delete PLAN_STALE[k]; });
+    if (same) PLAN_STALE = {};
+    b.plans = out; S.dver = b.dver || '';
+    return b;
+  }
   function startWith(b) {
     S.trips = b.trips; S.bucketTopics = b.bucketTopics; S.kinds = b.kinds || (b.settings && b.settings.kinds) || null; kdClass();
     S.plans = b.plans || {}; ST.data = b.settings || null; ST.stale = false;
@@ -2005,6 +2021,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }
     call('getAll').then(function (b) {
       S.snap = false; S.offline = false; S.today = b.today; offBar('');
+      mergeBoot(b, snap && snap.plans, snap && snap.dver);
       startWith(b); snapSave();
     }).catch(function (e) {
       if (snap && snap.trips) { S.offline = true; offBar('연결 안 됨 · ' + hm(snap.t) + ' 저장본 보기 (읽기 전용) — 눌러서 다시 시도'); }
@@ -2157,7 +2174,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (S.view === 'trip') { PB.done = {}; PB.trip = null; }   // 위 사진 띠도 새로 확인
       var job = (S.view === 'trip' && S.trip) ? reloadPlan(S.sel) :
         (S.view === 'home' ? (function () { var hb = $('hpic'); if (hb && hb.dataset.trip) HPFRESH[hb.dataset.trip] = 1; })() : 0,
-        call('getAll')).then(function (b) { S.today = b.today; S.offline = false; offBar(''); startWith(b); snapSave(); if (S.view === 'bucket') renderBucket(); }).catch(fail);
+        call('getAll')).then(function (b) { S.today = b.today; S.offline = false; offBar(''); mergeBoot(b, S.plans, S.dver); startWith(b); snapSave(); if (S.view === 'bucket') renderBucket(); }).catch(fail);
       Promise.resolve(job).then(function () { busy = false; hide(); }, function () { busy = false; hide(); });
     }
     // PC: F5 · Ctrl+R 는 페이지를 통째로 다시 열지 않고 앱 새로고침 (보던 화면 유지). Ctrl+Shift+R 은 그대로 (완전히 다시 열기)
@@ -2209,6 +2226,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         if (rs.sel && d.items.some(function (x) { return String(x.item_id) === String(rs.sel); })) { hpush('sel'); S.sel = String(rs.sel); S.scrollNext = false; }
       }
       renderHead(); renderDays(dates); renderList(); renderDetail(); renderTab();
+      if (cached && PLAN_STALE[tid]) { delete PLAN_STALE[tid]; reloadPlan(); }   // 저장본으로 먼저 보여 주고, 바뀐 내용이 있으면 뒤에서 받아 바꿈
       var missing = Object.keys(d.places).filter(function (k) { return d.places[k].lat === ''; });
       S.geoTried = S.geoTried || {};
       if (missing.length && !S.geoTried[S.trip]) {   // 위치 찾기는 여행마다 한 번만 (못 찾는 장소 때문에 매번 부르지 않게)
@@ -2412,6 +2430,27 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (!ST.data) { $('homeBody').innerHTML = skel(4); loadST(false).then(go).catch(go); } else go();
   }
   /* 여행 하나의 계획·실행 비용(원) — 정산과 같은 계산 */
+  /* 현금 인출 수수료 · 잔고 조정 (환전·충전 기록): 정산과 메인이 같은 값을 쓰게 한 곳에서 */
+  function tripFees(tid) {
+    var tp = (ST.data && ST.data.topups) || [];
+    return tp.filter(function (x) { return String(x.trip_id) === String(tid) && x.from_method_id && num(x.fee_amount) > 0; }).map(function (x) {
+      var f = num(x.foreign_amount), k = num(x.krw_amount);
+      return { v: f ? Math.round(num(x.fee_amount) * k / f) : 0, sure: true, cat: '수수료', m: x.from_method_id, dt: x.date, pre: false };   // 카드의 그 인출 환율로 확정
+    }).concat(tp.filter(function (x) { return String(x.trip_id) === String(tid) && x.adjust === 'Y'; }).map(function (x) {
+      return { v: num(x.krw_amount), sure: true, cat: '잔고 조정', m: x.method_id, dt: x.date, pre: false };   // 실제 잔고와의 차이 (어디 썼는지 모르는 돈)
+    }));
+  }
+  /* 메인에서도 정산과 같은 종료일 환율을 쓰게: 보관본이 없으면 한 번 받아 두고 메인을 다시 그림 */
+  var TFXHOME = {};
+  function tfxEnsure(tid, ended) {
+    tfxSeed(tid);
+    if (!ended || TFX[tid] || TFXHOME[tid]) return;
+    TFXHOME[tid] = 1;
+    call('getTripFx', tid).then(function (x) {
+      if (!x) return; TFX[tid] = x; TFXREQ[tid] = 1; if (x.kind === 'end') lsSet('myTrip.tfx:' + tid, x);
+      if (S.view === 'home') renderHome();
+    }).catch(function () {});
+  }
   function tripTotals(d) {
     var keep = S.data; S.data = d;
     try {
@@ -2421,6 +2460,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         planC = planC.concat(itemCosts(i)); doneC = doneC.concat(itemCosts(i, true));
       });
       planC = planC.concat(extra, prepCosts(true)); doneC = doneC.concat(extraCosts(true), prepCosts(false));
+      var fz = tripFees(d.trip.trip_id); planC = planC.concat(fz); doneC = doneC.concat(fz);   // 정산과 같게 (수수료·잔고 조정)
       var cat = function (arr) { var o = {}; arr.forEach(function (c) { o[c.cat] = (o[c.cat] || 0) + (c.v || 0); }); return o; };
       return { plan: sum(planC), done: sum(doneC), planCat: cat(planC), doneCat: cat(doneC) };
     } catch (e) {   // 계산 중 오류가 나도 메인은 그려지게 (원인은 콘솔과 안내로)
@@ -2429,7 +2469,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       return { plan: 0, done: 0, planCat: {}, doneCat: {}, err: String(e.message || e) };
     } finally { S.data = keep; }
   }
-  var HOME_LOADING = false, HOME_TRIED = {}, TT_ERR = {};
+  var HOME_LOADING = false, HOME_TRIED = {}, TT_ERR = {}, HOME_CHG = null;
   function renderHome() {   // 오류가 나면 화면이 멈춘 채로 남지 않게 원인을 알려 줌
     try { renderHome_(); } catch (e) { try { console.error('renderHome', e); } catch (x) {} toast('메인 표시 오류: ' + (e.message || e)); }
   }
@@ -2437,17 +2477,20 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var td = S.today || ymd(new Date()), dd = new Date(td + 'T00:00:00');
     var trips = (S.trips || []).slice();
     // 모든 여행 일정을 받아 두어야 비용 집계 가능 → 없는 것만 받고 다시 그림
-    var miss = trips.filter(function (t) { return !S.plans[String(t.trip_id)] && !HOME_TRIED[String(t.trip_id)]; });   // 실패한 여행은 다시 부르지 않음(무한 반복 방지)
+    var miss = trips.filter(function (t) { var k = String(t.trip_id); return (!S.plans[k] || PLAN_STALE[k]) && !HOME_TRIED[k]; });   // 없거나 바뀐 여행만 (저장본은 받는 동안에도 그대로 보임)   // 실패한 여행은 다시 부르지 않음(무한 반복 방지)
     if (miss.length && !HOME_LOADING) {
       HOME_LOADING = true; miss.forEach(function (t) { HOME_TRIED[String(t.trip_id)] = 1; });
       // 한 번의 서버 호출로 모든 여행 일정을 받음 (여행 수가 늘어도 호출은 1번)
       call('getTripPlans', miss.map(function (t) { return String(t.trip_id); }))
         .then(function (r) {
-          Object.keys(r.plans || {}).forEach(function (k) { var d = r.plans[k]; d.placeList = r.placeList || []; S.plans[k] = d; });
+          var chg = false;
+          Object.keys(r.plans || {}).forEach(function (k) { var d = r.plans[k]; d.placeList = r.placeList || []; if (!S.plans[k] || JSON.stringify(S.plans[k]) !== JSON.stringify(d)) chg = true; S.plans[k] = d; delete PLAN_STALE[k]; });
+          if (chg) snapSave();
+          HOME_CHG = chg;
           if (r.errs && r.errs.length) { try { console.error('getTripPlans', r.errs); } catch (x) {} toast('여행 일정을 못 읽음: ' + r.errs.join(' / ')); }
         })
         .catch(function () {})
-        .then(function () { HOME_LOADING = false; if (S.view === 'home') renderHome(); });
+        .then(function () { HOME_LOADING = false; if (S.view === 'home' && HOME_CHG !== false) renderHome(); HOME_CHG = null; });   // 바뀐 게 없으면 다시 그리지 않음
     }
     var live = trips.filter(function (t) { return hasDates(t) && tStat(t) !== '완료' && tStat(t) !== '취소'; });
     var cur = live.filter(function (t) { return t.start_date <= td && td <= t.end_date; })[0];
@@ -2622,7 +2665,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var bpct = all.length ? Math.round(bdone / all.length * 100) : 0;
     var tile = function (l, v, sub) { return '<div class="ht"><span>' + l + '</span><b>' + v + '</b><small>' + (sub || '&nbsp;') + '</small></div>'; };
     var cost = {}, groups = {}, cats = {}, catSum = 0, totAll = 0;
-    pastAll.forEach(function (t) { var pl = S.plans[String(t.trip_id)]; cost[t.trip_id] = pl ? tripTotals(pl) : null; });
+    pastAll.forEach(function (t) { var k = String(t.trip_id), pl = S.plans[k]; if (pl) tfxEnsure(k, td > t.end_date); cost[t.trip_id] = pl ? tripTotals(pl) : null; });
     past.forEach(function (t) {
       var tt = cost[t.trip_id], g = String(Number(String(t.start_date).slice(5, 7)));   // 누적·연도 모두 월별 (누적은 모든 해를 합쳐서)
       groups[g] = groups[g] || { v: 0, n: 0, d: 0 }; groups[g].n++; groups[g].d += dayDiff(t.start_date, t.end_date) + 1;
@@ -5821,12 +5864,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     live.forEach(function (i) { planC = planC.concat(itemCosts(i)); doneC = doneC.concat(itemCosts(i, true)); });
     planC = planC.concat(extra, prepCosts(true)); doneC = doneC.concat(extraCosts(true), prepCosts(false));
     // 현금 인출 수수료 (환전·충전 기록): 카드의 그 인출 환율로 확정
-    var fees = (((ST.data && ST.data.topups) || []).filter(function (x) { return String(x.trip_id) === String(t.trip_id) && x.from_method_id && num(x.fee_amount) > 0; })).map(function (x) {
-      var f = num(x.foreign_amount), k = num(x.krw_amount);
-      return { v: f ? Math.round(num(x.fee_amount) * k / f) : 0, sure: true, cat: '수수료', m: x.from_method_id, dt: x.date, pre: false };
-    }).concat(((ST.data && ST.data.topups) || []).filter(function (x) { return String(x.trip_id) === String(t.trip_id) && x.adjust === 'Y'; }).map(function (x) {
-      return { v: num(x.krw_amount), sure: true, cat: '잔고 조정', m: x.method_id, dt: x.date, pre: false };   // 실제 잔고와의 차이 (어디 썼는지 모르는 돈)
-    }));
+    var fees = tripFees(t.trip_id);
     planC = planC.concat(fees); doneC = doneC.concat(fees);
     var plan = sum(planC), total = sum(doneC), pend = doneC.filter(function (c) { return !c.sure; }).length;
     var byCat = {}, byMethod = {};
@@ -6414,8 +6452,62 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
               esc(rateText(t.krw_amount, t.foreign_amount, t.currency)), esc(t.memo)] };
           }), [0, 0, 0, 0, 1, 1, 1], [3, 4, 5]);
     }
+    if (tab === 'kinds' || tab === 'costcat') h += '<div class="mmbox" id="mmBox"><span class="muted">불일치 확인 중…</span></div>';
     $('setBody').innerHTML = h;
+    if (tab === 'kinds' || tab === 'costcat') mmLoad(tab);
   }
+  /* 설정 불일치 목록: 비용 구분 탭 = 구분이 없거나 목록에 없는 비용 / 일정 구분 탭 = 비용 칸이 목록에 없는 구분 설정 + 목록에 없는 구분의 일정·버킷 */
+  var MM = null;
+  function mmLoad(tab) {
+    call('getMismatch').then(function (r) { MM = r; mmRender(tab); }).catch(function (e) { var b = $('mmBox'); if (b) b.innerHTML = '<span class="muted">불일치 확인 실패: ' + esc(e.message || e) + '</span>'; });
+  }
+  function mmRender(tab) {
+    var b = $('mmBox'); if (!b || !MM) return;
+    var cats = (ST.data && ST.data.codes && ST.data.codes.cost_category) || [];
+    var catSel = function (attrs, blank) { return '<select ' + attrs + '><option value="">' + blank + '</option>' + cats.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>'; };
+    var when = function (u) { return (u.tripName ? u.tripName + ' · ' : '') + (u.date ? String(u.date).slice(5).replace('-', '/') + ' ' : '') + (u.time ? u.time + ' ' : '') + (u.name || ''); };
+    var h = '';
+    if (tab === 'costcat') {
+      h = '<h4>비용 구분 불일치 <b>' + MM.costs.length + '건</b><small>고르면 바로 저장됩니다</small></h4>' + (MM.costs.length ? MM.costs.map(function (u, k) {
+        return '<div class="mmr"><span class="mmn">' + esc(when(u)) + '</span><b class="mma">' + esc(money(Number(u.amt) || 0, u.cur)) + '</b>' +
+          '<span class="mmv">' + (u.cat ? '없는 구분: ' + esc(u.cat) : '구분 없음') + '</span>' + catSel('data-mmc="' + k + '"', '비용 구분 선택') + '</div>';
+      }).join('') : '<div class="muted">불일치 없음</div>');
+    } else {
+      var tops = kTops().map(function (t) { return t.kind; });
+      var pair = function (attrs) {
+        return '<select ' + attrs + '><option value="">구분 선택</option>' + tops.map(function (t) {
+          return '<optgroup label="' + esc(t) + '"><option value="' + esc(t) + '\u0001">' + esc(t) + ' (세부 없음)</option>' +
+            kSubs(t).map(function (x) { return '<option value="' + esc(t + '\u0001' + x.sub) + '">' + esc(t + '│' + x.sub) + '</option>'; }).join('') + '</optgroup>';
+        }).join('') + '</select>';
+      };
+      var n = MM.kcost.length + MM.items.length;
+      h = '<h4>일정 구분 불일치 <b>' + n + '건</b><small>고르면 바로 저장됩니다</small></h4>';
+      if (!n) h += '<div class="muted">불일치 없음</div>';
+      if (MM.kcost.length) h += '<h5>비용 칸이 비용 구분 목록에 없는 구분</h5>' + MM.kcost.map(function (u, k) {
+        return '<div class="mmr"><span class="mmn">' + esc(u.kind + (u.sub ? '│' + u.sub : '')) + '</span><span class="mmv">없는 구분: ' + esc(u.cost) + '</span>' + catSel('data-mmk="' + k + '"', u.sub ? '비용: 구분 따름' : '—') + '</div>';
+      }).join('');
+      if (MM.items.length) h += '<h5>일정 구분 목록에 없는 일정·버킷</h5>' + MM.items.map(function (u, k) {
+        return '<div class="mmr"><span class="mmn">' + (u.t === 'b' ? '<span class="kbb">버킷</span>' : '') + esc(when(u)) + '</span><span class="mmv">' + esc(u.kind + (u.sub ? '│' + u.sub : '')) + '</span>' + pair('data-mmi="' + k + '"') + '</div>';
+      }).join('');
+    }
+    b.innerHTML = h;
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('#mmBox')) return;
+    var done = function (msg) { toast(msg); ST.stale = true; Object.keys(S.plans).forEach(function (k) { delete S.plans[k]; }); mmLoad(ST.tab); };
+    var fail2 = function (x) { t.disabled = false; toast('실패: ' + (x.message || x)); };
+    if (t.dataset.mmc != null) {
+      var c = MM.costs[Number(t.dataset.mmc)]; if (!t.value) return; t.disabled = true;
+      call('saveRow', 'costs', { cost_id: c.id, category: t.value }).then(function () { done('비용 구분을 정했습니다'); }, fail2);
+    } else if (t.dataset.mmk != null) {
+      var k = MM.kcost[Number(t.dataset.mmk)]; t.disabled = true;
+      call('setKindCost', k.kind, k.sub, t.value).then(function (list) { S.kinds = list; if (ST.data) ST.data.kinds = list; kdClass(); done('일정 구분의 비용 칸을 고쳤습니다'); renderSettings(); }, fail2);
+    } else if (t.dataset.mmi != null) {
+      var u = MM.items[Number(t.dataset.mmi)]; if (!t.value) return; var v = t.value.split('\u0001'); t.disabled = true;
+      (u.t === 'b' ? call('saveRow', 'bucket', { bucket_id: u.id, topic: v[0], sub: v[1] || '' }) : call('saveRow', 'plan_items', { item_id: u.id, kind: v[0], sub: v[1] || '' }))
+        .then(function () { done('구분을 고쳤습니다'); }, fail2);
+    }
+  });
 
   // rows: [{id, cells, off}], hideM: 1이면 휴대폰에서 숨김, numCols: 오른쪽 정렬 열
   /* 설정 표 정렬: 제목을 누르면 그 칸으로 (한 번 더 누르면 반대로)
@@ -7036,8 +7128,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
    *  구분마다 색 · 역할(숙소·이동·식사·일반) · 비용 기본 구분 · 추천 종류 · 버킷 사용, 그 아래 세부 목록
    *  이름을 바꾸면 그 값을 쓰는 일정·버킷도 함께 바뀌고, 쓰고 있는 구분·세부는 지울 수 없음 (서버가 막고 몇 개인지 알려 줌) */
   function kSel(cls, list, val, blank) {
-    if (val && list.indexOf(val) < 0) list = [val].concat(list);
-    return '<select class="' + cls + '">' + (blank !== undefined ? '<option value="">' + blank + '</option>' : '') +
+    // 비용 칸: 비용 구분 목록에 없는 값(지운 구분)은 빨갛게 「없는 구분」으로 → 저장하면 「구분 따름」(빈칸)
+    var gone = val && list.indexOf(val) < 0 && (cls === 'k-sc' || cls === 'k-cost');
+    if (val && !gone && list.indexOf(val) < 0) list = [val].concat(list);
+    return '<select class="' + cls + (gone ? ' kgone' : '') + '"' + (gone ? ' title="비용 구분 목록에 없는 값입니다 · 저장하면 비워집니다"' : '') + '>' +
+      (gone ? '<option value="" selected>⚠ 없는 구분: ' + esc(val) + '</option>' : '') +
+      (blank !== undefined ? '<option value="">' + blank + '</option>' : '') +
       list.map(function (x) { return '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
   }
   function kSubRow(k) {
@@ -7145,26 +7241,18 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var opts = function (sel) { return names.map(function (t) { return '<option' + (t === sel ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join(''); };
     var h = need.map(function (g, n) {
       var uses = g.uses.slice(0, 40).map(function (u) {
-        return '<li class="kbli"><button type="button" class="kbgo" data-trip="' + esc(u.trip) + '" data-id="' + esc(u.item) + '" data-date="' + esc(u.date) + '">' +
-          esc((u.tripName ? u.tripName + ' · ' : '') + String(u.date || '').slice(5).replace('-', '/') + ' ' + (u.time || '') + ' ' + u.name + ' · ' + money(Number(u.amt) || 0, u.cur || 'KRW')) + '</button>' +
+        return '<li class="kbli"><span class="kbn">' + esc((u.tripName ? u.tripName + ' · ' : '') + String(u.date || '').slice(5).replace('-', '/') + ' ' + (u.time || '') + ' ' + u.name + ' · ' + money(Number(u.amt) || 0, u.cur || 'KRW')) + '</span>' +
           '<select class="kbpick" data-cpid="' + esc(u.id) + '" data-g="' + n + '">' + opts(names[0]) + '</select></li>';
       }).join('') + (g.uses.length > 40 ? '<li class="meta">… ' + (g.uses.length - 40) + '개 더 (아래 구분으로)</li>' : '');
       return '<div class="kbg"><b>「' + esc(g.cat) + '」</b> 비용 ' + g.uses.length + '개에서 쓰는 중<ul>' + uses + '</ul>' +
         '<div class="kbact">→ 나머지는 <select data-kbto="' + n + '">' + opts(names[0]) + '</select> 로</div></div>';
     }).join('');
-    var m = miniOpen('쓰고 있는 비용 구분 삭제', '<div class="kbwrap">' + h + '</div><p class="meta" style="margin:8px 0 0">비용 구분은 꼭 있어야 통계에 잡힙니다. 비용마다 새 구분을 고르세요.</p>',
-      '<span style="flex:1"></span><button type="button" class="btn sub" id="kbNo">취소</button><button type="button" class="btn" id="kbOk">바꾸고 삭제</button>');
+    var m = miniOpen('쓰고 있는 비용 구분 삭제', '<div class="kbwrap">' + h + '</div>',
+      '<span style="flex:1"></span><button type="button" class="btn sub" id="kbNo">취소</button><button type="button" class="btn" id="kbOk">저장</button>');
     $('kbNo').onclick = function () { miniClose(); };
     m.addEventListener('change', function (e) {
       var to = e.target.closest('[data-kbto]'); if (to) Array.prototype.forEach.call(m.querySelectorAll('.kbpick[data-g="' + to.dataset.kbto + '"]:not(.touched)'), function (s2) { s2.value = to.value; });
       var pk = e.target.closest('.kbpick'); if (pk) pk.classList.add('touched');
-    });
-    m.addEventListener('click', function (e) {
-      var b = e.target.closest('.kbgo'); if (!b || !b.dataset.id) return;
-      miniClose(); closeForm();
-      var id = b.dataset.id, tid = b.dataset.trip;
-      if (S.view === 'trip' && S.trip === String(tid) && itemById(id)) { S.tab = 'plan'; renderTab(); goItem(id); }
-      else { S.resume = { trip: tid, tab: 'plan', day: b.dataset.date, sel: id }; openTrip(tid); }
     });
     $('kbOk').onclick = function () {
       var res = {}, picks = {};
@@ -7190,15 +7278,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var uses = g.uses.slice(0, 30).map(function (u) {
         var sel = '<select class="kbpick" data-kbp="' + esc(u.t) + '" data-pid="' + esc(u.id) + '" data-g="' + n + '">' + pairOpts(defK, '') + '</select>';
         if (u.t === 'b') return '<li class="kbli"><span class="kbn"><span class="kbb">버킷</span>' + esc(u.name) + '</span>' + sel + '</li>';
-        return '<li class="kbli"><button type="button" class="kbgo" data-trip="' + esc(u.trip) + '" data-id="' + esc(u.id) + '" data-date="' + esc(u.date) + '">' +
-          esc((u.tripName ? u.tripName + ' · ' : '') + String(u.date || '').slice(5).replace('-', '/') + ' ' + (u.time || '') + ' ' + u.name) + '</button>' + sel + '</li>';
+        return '<li class="kbli"><span class="kbn">' + esc((u.tripName ? u.tripName + ' · ' : '') + String(u.date || '').slice(5).replace('-', '/') + ' ' + (u.time || '') + ' ' + u.name) + '</span>' + sel + '</li>';
       }).join('') + (g.uses.length > 30 ? '<li class="meta">… ' + (g.uses.length - 30) + '개 더 (아래 처리 방법대로)</li>' : '');
       var act = g.sub ? '<div class="kbact">→ 줄마다 고른 구분·세부로 바꿉니다 (그대로 두면 「' + esc(g.kind) + '」만 남기고 세부를 비움)</div>'
         : '<div class="kbact">→ 나머지는 옮길 구분 <select data-kbto="' + n + '">' + tops.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select> (세부는 비움)</div>';
       return '<div class="kbg"><b>「' + esc(lab) + '」</b> ' + g.uses.length + '개에서 쓰는 중<ul>' + uses + '</ul>' + act + '</div>';
     }).join('');
-    var m = miniOpen('쓰고 있는 구분 삭제', '<div class="kbwrap">' + h + '</div><p class="meta" style="margin:8px 0 0">일정을 누르면 그 일정으로 가서 직접 고칠 수 있습니다 (편집 내용은 저장되지 않음).</p>',
-      '<span style="flex:1"></span><button type="button" class="btn sub" id="kbNo">취소</button><button type="button" class="btn" id="kbOk">정리하고 삭제</button>');
+    var m = miniOpen('쓰고 있는 구분 삭제', '<div class="kbwrap">' + h + '</div>',
+      '<span style="flex:1"></span><button type="button" class="btn sub" id="kbNo">취소</button><button type="button" class="btn" id="kbOk">저장</button>');
     $('kbNo').onclick = function () { miniClose(); };
     // 「옮길 구분」을 바꾸면 아직 손대지 않은 일정 줄도 따라 바뀜
     m.addEventListener('change', function (e) {
@@ -7211,13 +7298,6 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       Array.prototype.forEach.call(m.querySelectorAll('.kbpick'), function (s2) { var v = s2.value.split('\u0001'); picks[s2.dataset.kbp === 'b' ? 'buckets' : 'items'][s2.dataset.pid] = [v[0], v[1] || '']; });
       miniClose(); saveKindsForm(form, res, picks);
     };
-    m.addEventListener('click', function (e) {
-      var b = e.target.closest('.kbgo'); if (!b) return;
-      miniClose(); closeForm();
-      var id = b.dataset.id, tid = b.dataset.trip;
-      if (S.view === 'trip' && S.trip === String(tid) && itemById(id)) { S.tab = 'plan'; renderTab(); goItem(id); }
-      else { S.resume = { trip: tid, tab: 'plan', day: b.dataset.date, sel: id }; openTrip(tid); }
-    });
   }
   $('dlgForm').addEventListener('click', function (e) {
     if (e.target.closest('[data-tadd]')) {
@@ -7553,7 +7633,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (e.target.closest('#dlg')) return;
     var v = e.target.closest('[data-view]');
     if (v) { if (v.dataset.view === 'bucket') openBucket('전체'); else openSettings(); return; }
-    if (e.target.id === 'offbar' && S.offline) { offBar('다시 연결하는 중…'); call('getAll').then(function (b) { S.snap = false; S.offline = false; S.today = b.today; offBar(''); startWith(b); snapSave(); toast('최신 내용으로 바꿨습니다'); })
+    if (e.target.id === 'offbar' && S.offline) { offBar('다시 연결하는 중…'); call('getAll').then(function (b) { S.snap = false; S.offline = false; S.today = b.today; offBar(''); mergeBoot(b, S.plans, S.dver); startWith(b); snapSave(); toast('최신 내용으로 바꿨습니다'); })
       .catch(function () { offBar('여전히 연결 안 됨 · 저장본 보기 (읽기 전용) — 눌러서 다시 시도'); }); return; }
     var ap = e.target.closest('[data-api]');
     if (ap) { apiAction(ap); return; }
