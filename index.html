@@ -2589,10 +2589,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }).catch(function () { DECO.got = false; });
   }
   function decoFit() {   // 빈 여행 안내 박스 아래 끝 = 왼쪽 메뉴 여행 목록 끝
-    var box = document.querySelector('.hleft.deco .hnext.none'), tl = $('tripList');
-    if (!box || !tl) return;
+    var box = document.querySelector('.hleft.deco .hnext.none'), bn = $('bucketNav'), tl = $('tripList');
+    if (!box || !(bn || tl)) return;
     box.style.minHeight = '';
-    var h = tl.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+    var line = bn && bn.firstElementChild ? bn.firstElementChild.getBoundingClientRect().top : (bn ? bn.getBoundingClientRect().top : tl.getBoundingClientRect().bottom);   // 왼쪽 메뉴 Bucket List 첫 항목(숙소) 윗선
+    var h = line - box.getBoundingClientRect().top;
     if (h > box.offsetHeight) box.style.minHeight = Math.round(h) + 'px';
   }
   window.addEventListener('resize', function () { decoFit(); });
