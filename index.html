@@ -589,6 +589,9 @@ span.ev.kd i{font-style:normal;font-weight:500;padding:0 6px 0 5px;border-left:1
 .bars h4{margin:0 0 8px;font-size:15px}
 .br{display:grid;grid-template-columns:110px minmax(0,1fr) 110px 48px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
 .br .bt{height:10px;border-radius:5px;background:#eef1f5;overflow:hidden}
+.br .bsg{display:flex;height:100%;gap:1px}.br .bsg .seg{display:block;height:100%;min-width:2px;cursor:pointer;transition:filter .12s}.br .bsg .seg:hover,.br .bsg .seg:focus{filter:brightness(.85);outline:none}
+.bars h4 small{font-weight:400;font-size:12px;margin-left:6px}
+.segtip{position:fixed;z-index:9999;background:#212529;color:#fff;font-size:12px;padding:6px 9px;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .br .bt i{display:block;height:100%;background:#4c6ef5}
 .br .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .br .p{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -817,6 +820,10 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .whlist tr.wh-in td,.whlist tr.wh-adj td{background:#f4fbf6}.whlist tr.wh-xfer td,.whlist tr.wh-fee td{background:#fff9db}
 .fxtag{display:inline-block;font-size:11px;padding:1px 6px;margin-right:6px;border-radius:3px;vertical-align:1px}
 .fxtag.xf{background:#fff3bf;color:#9c6500}.fxtag.fee{background:#ffe3e3;color:#c92a2a;margin:3px 0 0}.fxtag.adj{background:#f1f3f5;color:#495057}.fxnk{color:#c92a2a}
+.k-ip{display:inline-flex;align-items:center;gap:2px;flex:none}.k-iv{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;color:#495057}.k-iv .ic{width:17px;height:17px}
+.k-si{flex:none;width:92px;font-size:12px;padding:3px 2px;border:1px solid #cfd5de;background:#fff}
+.cico.sb{color:var(--kc,#868e96)}
+.wal dt.sub,.wal dd.sub{font-size:11.5px;color:var(--mut);padding-left:8px}
 .kgone{border-color:#fa5252!important;color:#c92a2a!important;background:#fff5f5!important}
 .mmbox{background:#fff;border:1px solid var(--line);padding:14px 16px;margin:14px 0}.mmbox h4{margin:0 0 8px}.mmbox h4 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:8px}.mmbox h5{margin:12px 0 6px;font-size:13px;color:#495057}
 .mmr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f1f3f5;font-size:13px}.mmr .mmn{flex:1;min-width:0}.mmr .mma{font-variant-numeric:tabular-nums}.mmr .mmv{color:#c92a2a;font-size:12px;white-space:nowrap}
@@ -1793,6 +1800,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   if (APHONE) document.documentElement.classList.add('aphone');
   /* ---------- 선 아이콘 (직접 그린 24×24) ---------- */
   var ICO = {
+    drink: '<path d="M6 4h10v10a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4z"/><path d="M16 7h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/><path d="M6 8h10"/><path d="M9 21h4"/>',
+    cake: '<path d="M4 20h16v-7H4z"/><path d="M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 0"/><path d="M8 13V9h8v4"/><path d="M12 9V6"/><path d="M12 4.5v.01"/>',
+    cart: '<path d="M3 4h2.5l2 11h10l2-7H6.5"/><circle cx="9" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>',
+    gift: '<path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/><path d="M12 7c-1.5-3-5-3-5-1s3 1 5 1c1.5-3 5-3 5-1s-3 1-5 1"/>',
+    landmark: '<path d="M3 21h18"/><path d="M5 21V11M9.5 21V11M14.5 21V11M19 21V11"/><path d="M3 11h18L12 4z"/>',
+    ferris: '<circle cx="12" cy="10" r="6.5"/><circle cx="12" cy="10" r="1.2"/><path d="M12 3.5v13M5.5 10h13M7.4 5.4l9.2 9.2M16.6 5.4l-9.2 9.2"/><path d="M8.5 21 12 16l3.5 5"/>',
+    ticket: '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+    tree: '<path d="M12 21v-5"/><path d="M12 3 6 11h3l-4 5h14l-4-5h3z"/>',
+    spa: '<path d="M4 15c0 3 3.6 5 8 5s8-2 8-5"/><path d="M4 15h16"/><path d="M8 11c-1-1.5 1-2.5 0-4M12 11c-1-1.5 1-2.5 0-4M16 11c-1-1.5 1-2.5 0-4"/>',
+    home: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+    view: '<path d="M3 20h18"/><path d="M6 20V9l6-5 6 5v11"/><path d="M10 20v-4h4v4"/><path d="M12 8v.01"/>',
     suitcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A2 2 0 0 1 10.5 3.5h3a2 2 0 0 1 2 2V7M3 12.5h18"/>',
     star: '<path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
     gear: '<path d="m12 2.6 1.7 2.1 2.6-.7.8 2.6 2.6.8-.7 2.6 2.1 1.7-2.1 1.7.7 2.6-2.6.8-.8 2.6-2.6-.7L12 21.4l-1.7-2.1-2.6.7-.8-2.6-2.6-.8.7-2.6L2.9 12.3 5 10.6l-.7-2.6 2.6-.8.8-2.6 2.6.7z"/><circle cx="12" cy="12" r="3.2"/>',
@@ -2435,9 +2453,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var tp = (ST.data && ST.data.topups) || [];
     return tp.filter(function (x) { return String(x.trip_id) === String(tid) && x.from_method_id && num(x.fee_amount) > 0; }).map(function (x) {
       var f = num(x.foreign_amount), k = num(x.krw_amount);
-      return { v: f ? Math.round(num(x.fee_amount) * k / f) : 0, sure: true, cat: '수수료', m: x.from_method_id, dt: x.date, pre: false };   // 카드의 그 인출 환율로 확정
+      return { v: f ? Math.round(num(x.fee_amount) * k / f) : 0, sure: true, cat: '기타', sub: '인출 수수료', m: x.from_method_id, dt: x.date, pre: false };   // 카드의 그 인출 환율로 확정 · 분류는 기타
     }).concat(tp.filter(function (x) { return String(x.trip_id) === String(tid) && x.adjust === 'Y'; }).map(function (x) {
-      return { v: num(x.krw_amount), sure: true, cat: '잔고 조정', m: x.method_id, dt: x.date, pre: false };   // 실제 잔고와의 차이 (어디 썼는지 모르는 돈)
+      return { v: num(x.krw_amount), sure: true, cat: '기타', sub: '잔고 조정', m: x.method_id, dt: x.date, pre: false };   // 실제 잔고와의 차이 (어디 썼는지 모르는 돈) · 분류는 기타
     }));
   }
   /* 메인에서도 정산과 같은 종료일 환율을 쓰게: 보관본이 없으면 한 번 받아 두고 메인을 다시 그림 */
@@ -3351,6 +3369,36 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function recKind(cat) { if (!KD()) return /음식|맛집/.test(cat || '') ? '식사' : /쇼핑/.test(cat || '') ? '쇼핑' : '방문'; return kTop(cat) ? cat : (kOfRec(recTag(cat)) || ''); }
   function recTops() { return KD() ? kBucketTops() : ((ST.data && ST.data.codes.bucket_topic) || []); }
   var KD_ICO = { '숙소': 'bed', '이동': 'move', '식사': 'food' };
+  /* 세부 아이콘: 일정 구분 편집에서 고른 것 → 없으면 이름으로 추천 → 없으면 구분 아이콘 */
+  var SUB_ICOS = ['food', 'cake', 'drink', 'cafe', 'shop', 'cart', 'gift', 'landmark', 'ferris', 'ticket', 'view', 'tree', 'spa', 'bed', 'home', 'plane', 'train', 'bus', 'car', 'walk', 'move', 'camera', 'star', 'pin'];
+  var SUB_ICO_NM = { food: '식사', cake: '간식', drink: '술·잔', cafe: '카페', shop: '쇼핑백', cart: '장바구니', gift: '선물', landmark: '명소', ferris: '테마파크', ticket: '티켓', view: '전망', tree: '공원', spa: '온천', bed: '숙소', home: '집', plane: '비행기', train: '전철', bus: '버스', car: '차', walk: '도보', move: '이동', camera: '사진', star: '별', pin: '핀' };
+  function subIcoAuto(sub, kind) {
+    var t = String(sub || '');
+    if (!t) return '';
+    var tr = trIco(t); if (tr && tr !== 'move' && /항공|비행|버스|지하철|전철|기차|신칸센|열차|JR|메트로|택시|렌트|자차|도보|걸|선박|배/.test(t)) return tr;
+    if (/간식|디저트|베이커리|빵|케이크/.test(t)) return 'cake';
+    if (/주류|야식|술|이자카야|바$|맥주/.test(t)) return 'drink';
+    if (/카페|커피/.test(t)) return 'cafe';
+    if (/아침|점심|저녁|식사|브런치|라멘|맛집/.test(t)) return 'food';
+    if (/마트|편의점|시장|슈퍼/.test(t)) return 'cart';
+    if (/기념품|선물|캐릭터/.test(t)) return 'gift';
+    if (/백화점|쇼핑|드럭|전자|아울렛|몰/.test(t)) return 'shop';
+    if (/테마파크|놀이|유원지/.test(t)) return 'ferris';
+    if (/전시|박물|미술|체험|공연|티켓/.test(t)) return 'ticket';
+    if (/전망|야경|타워/.test(t)) return 'view';
+    if (/공원|산책|정원|숲|산$/.test(t)) return 'tree';
+    if (/온천|스파|마사지|목욕/.test(t)) return 'spa';
+    if (/유적|명소|사찰|신사|성$|궁|절$/.test(t)) return 'landmark';
+    if (/^집$|우리집/.test(t)) return 'home';
+    if (/호텔|리조트|레지던스|펜션|게스트|스테이|숙/.test(t)) return 'bed';
+    if (/휴게소/.test(t)) return 'car';
+    return '';
+  }
+  function subIco(i) {
+    if (!KD() || !i.sub) return '';
+    var k = (KD() || []).filter(function (x) { return x.kind === i.kind && x.sub === i.sub; })[0];
+    return (k && k.icon) || subIcoAuto(i.sub, i.kind) || kIco(i);
+  }
   function kIco(i) { var r = kRole(i); if (KD_ICO[r]) return KD_ICO[r]; return /휴식|카페/.test(i.kind) ? 'cafe' : /쇼핑/.test(i.kind) ? 'shop' : 'pin'; }
   /* 구분 = 이동(출발·도착·환승·경유·이동, 고정) + 활동(설정의 plan_kind: 방문·식사·카페·쇼핑·체험·숙박 …) */
   var GUBUN_MOVE = ['출발', '도착', '환승', '경유', '이동'];
@@ -3377,7 +3425,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function gubunTag(i) {
     if (KD()) {   // [구분│세부] 한 칩
       if (!i.kind) return '<span class="ev none" data-f="_gubun">·</span>';
-      return '<span class="ev kd" data-f="_gubun" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind + (i.sub ? ' │ ' + i.sub : '')) + '"><b>' + esc(i.kind) + '</b>' + (i.sub ? '<i>' + esc(i.sub) + '</i>' : '') + '</span>';
+      return '<span class="ev kd" data-f="_gubun" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind + (i.sub ? ' │ ' + i.sub : '')) + '"><b>' + esc(i.kind) + '</b></span>';   // 목록 칩은 구분만 · 세부는 이름 앞 아이콘
     }
     var g = gubunOf(i); if (!g) return '<span class="ev none" data-f="_gubun">·</span>';
     var mv = { '출발': 'dep', '도착': 'arr', '환승': 'trn', '경유': 'via', '이동': 'mov' }[g];
@@ -3396,7 +3444,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function childIco(i) {   // 하부일정 이름 앞: 이동수단 아이콘, 없으면 활동 아이콘(흐리게)
     var tv = viaOf(i);
     if (tv) return '<span class="cico tr" data-f="transport" title="' + esc(tv) + '">' + ico(trIco(tv)) + '</span>';
-    if (KD()) return i.kind ? '<span class="cico" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind) + '">' + ico(kIco(i)) + '</span>' : '';
+    if (KD()) return i.kind ? '<span class="cico" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind + (i.sub ? ' │ ' + i.sub : '')) + '">' + ico(subIco(i) || kIco(i)) + '</span>' : '';
     var g = gubunOf(i);
     return KIND_ICO[g] && g !== '이동' ? '<span class="cico" style="--kc:' + (KIND_COL[g] || '#adb5bd') + '" title="' + esc(g) + '">' + ico(KIND_ICO[g]) + '</span>' : '';
   }
@@ -3408,7 +3456,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var meal = !kd && i.meal ? '<span class="chip meal">' + esc(i.meal) + '</span>' : '';
       var dse = sel && !i.parent_id && S.dse ? (S.dse.a === String(i.item_id) ? ' dstart' : S.dse.b === String(i.item_id) ? ' dend' : '') : '';   // 그날 맨 위·맨 아래 주일정 = 출발지·도착지
       var tv = kd && !i.parent_id ? viaOf(i) : '';
-      var trIc = tv ? '<span class="cico tr" title="' + esc(tv) + '로 이동">' + ico(trIco(tv)) + '</span>' : '';
+      var si = kd && !i.parent_id && !tv ? subIco(i) : '';
+      var trIc = tv ? '<span class="cico tr" title="' + esc(tv) + '로 이동">' + ico(trIco(tv)) + '</span>'
+        : si ? '<span class="cico sb" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind + ' │ ' + i.sub) + '">' + ico(si) + '</span>' : '';   // 주일정도 세부를 아이콘으로
       var org = '';
       var was = '';
       var memo = [i.detail, i.note].filter(Boolean).join(' · ');
@@ -5347,7 +5397,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     return costsOf(i).filter(function (c) { return c.amount !== '' && c.amount != null && (!onlyPaid || costPaid(i, c)); }).map(function (c) {
       var k = costKrwOf(c);
       var dt = c.pay_date || i.date, st0 = S.data && S.data.trip ? S.data.trip.start_date : '';
-      return { v: k.v || 0, sure: k.sure, cat: c.category || '미지정', m: c.method_id, dt: dt, pre: !!(dt && st0 && dt < st0) };   // 비용 구분은 반드시 지정 — 없으면 「미지정」(정산 아래 목록에서 지정)
+      return { v: k.v || 0, sure: k.sure, cat: c.category || '미지정', sub: i.sub || i.kind || '기타', m: c.method_id, dt: dt, pre: !!(dt && st0 && dt < st0) };   // 비용 구분은 반드시 지정 — 없으면 「미지정」(정산 아래 목록에서 지정)
     });
   }
   function itemKrw(i) { return itemCosts(i).reduce(function (s, c) { return s + c.v; }, 0); }
@@ -5362,7 +5412,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (onlyPaid && y.paid !== 'Y') return;
       var k = stayKrwOf(y); if (!k) return;
       var st1 = S.data.trip.start_date;
-      out.push({ v: k.v || 0, sure: k.sure, cat: '숙박', m: y.method_id, label: y.name, dt: y.pay_date || '', pre: !y.pay_date || y.pay_date < st1 });   // 숙박: 결제일이 없으면 사전결제
+      out.push({ v: k.v || 0, sure: k.sure, cat: '숙박', sub: y.name || '숙박', m: y.method_id, label: y.name, dt: y.pay_date || '', pre: !y.pay_date || y.pay_date < st1 });   // 숙박: 결제일이 없으면 사전결제
     });
     return out;
   }
@@ -5602,6 +5652,18 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       }).join('') + '</div>';
   }
   var NOM = [];
+  (function () {   // 분류 막대 조각: 마우스 올림 / 누름 → 세부 금액 말풍선
+    var tip = null;
+    var show = function (el, x, y) {
+      if (!tip) { tip = document.createElement('div'); tip.className = 'segtip'; document.body.appendChild(tip); }
+      tip.textContent = el.dataset.tip; tip.hidden = false;
+      var w = tip.offsetWidth; tip.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, x - w / 2)) + 'px'; tip.style.top = (y - 38) + 'px';
+    };
+    var hide = function () { if (tip) tip.hidden = true; };
+    document.addEventListener('mousemove', function (e) { var s0 = e.target.closest && e.target.closest('.seg[data-tip]'); if (s0) { s0.removeAttribute('title'); show(s0, e.clientX, e.clientY); } else hide(); });
+    document.addEventListener('click', function (e) { var s0 = e.target.closest && e.target.closest('.seg[data-tip]'); if (s0) { var r = s0.getBoundingClientRect(); show(s0, r.left + r.width / 2, r.top); } });
+    document.addEventListener('scroll', hide, true);
+  })();
   /* 비용 구분 미지정: 정산에 잡히는 비용 중 구분이 빈 것 → 여기서 바로 지정 (추천 = 일정 구분 설정의 비용 구분) */
   var NOC = [];
   function noCatList() {
@@ -5612,6 +5674,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         rows.push({ id: c.cost_id, obj: c, dt: dayOf(i), tm: i.time, nm: (i.title || (resolvePlace(i) || {}).name || '') + (c.title && c.title !== i.title ? ' · ' + c.title : ''),
           rec: (KD() && kCost(i.kind, i.sub)) || KIND2CAT[i.kind] || '', a: c.amount, cur: c.currency || 'KRW' });
       });
+    });
+    (S.data.preps || []).forEach(function (r) {
+      if (r.paid !== 'Y' || r.amount === '' || r.amount == null || r.cost_cat) return;
+      rows.push({ id: r.prep_id, tb: 'preps', obj: r, dt: r.pay_date || '', nm: '준비물 · ' + r.title, rec: '', a: r.amount, cur: r.currency || 'KRW' });
     });
     NOC = rows;
     if (!rows.length) return '';
@@ -5629,7 +5695,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function nocSave(list, btn) {
     if (snapGuard()) return;
     if (btn) btn.disabled = true;
-    list.reduce(function (p, x) { return p.then(function () { return call('saveRow', 'costs', { cost_id: x.r.id, category: x.cat }).then(function () { x.r.obj.category = x.cat; }); }); }, Promise.resolve())
+    list.reduce(function (p, x) { return p.then(function () {
+      return (x.r.tb === 'preps' ? call('saveRow', 'preps', { prep_id: x.r.id, cost_cat: x.cat }).then(function () { x.r.obj.cost_cat = x.cat; })
+        : call('saveRow', 'costs', { cost_id: x.r.id, category: x.cat }).then(function () { x.r.obj.category = x.cat; }));
+    }); }, Promise.resolve())
       .then(function () { toast(list.length > 1 ? list.length + '건 비용 구분을 정했습니다' : '비용 구분을 정했습니다'); renderSettle(); })
       .catch(function (x) { if (btn) btn.disabled = false; toast('실패: ' + (x.message || x)); });
   }
@@ -5653,12 +5722,27 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     go.then(function () { ST.stale = true; toast(list.length > 1 ? list.length + '건 결제수단을 정했습니다' : '결제수단을 정했습니다'); renderSettle(); })
       .catch(function (x) { s0.disabled = false; toast('실패: ' + (x.message || x)); });
   });
-  function bars(title, groups, total) {
+  function bars(title, groups, total, items) {
     var keys = Object.keys(groups).filter(function (k) { return k.indexOf('__c') !== 0; }).sort(function (a, b) { return groups[b] - groups[a]; });
     if (!keys.length) return '';
     var max = groups[keys[0]] || 1;
-    return '<div class="bars"><h4>' + title + '</h4>' + keys.map(function (k) {
+    // 분류 막대를 세부별 조각으로 (같은 색, 진하기만 다르게 · 큰 순서) — 마우스 올리면/누르면 세부 금액·비율
+    var subsOf = function (k) {
+      var o = {}; (items || []).forEach(function (c) { if (c.cat === k && c.v) o[c.sub || k] = (o[c.sub || k] || 0) + c.v; });
+      return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).map(function (n) { return [n, o[n]]; });
+    };
+    return '<div class="bars"><h4>' + title + (items ? ' <small class="muted">막대에 마우스를 올리면 세부별 금액</small>' : '') + '</h4>' + keys.map(function (k) {
       var col = /분류/.test(title) && CAT_COL[k] ? ' ;background:' + CAT_COL[k] : '';
+      if (items) {
+        var base = CAT_COL[k] || '#868e96', ss = subsOf(k), w = groups[k] / max * 100;
+        var segs = ss.map(function (x, j) {
+          var op = Math.max(0.35, 1 - j * 0.16), pk = groups[k] ? x[1] / groups[k] * 100 : 0, pt = total ? x[1] / total * 100 : 0;
+          var tip = k + ' › ' + x[0] + ' ' + money(x[1], 'KRW') + ' · ' + k + '의 ' + pk.toFixed(1) + '% · 전체의 ' + pt.toFixed(1) + '%';
+          return '<i class="seg" tabindex="0" style="width:' + (groups[k] ? x[1] / groups[k] * 100 : 0) + '%;background:' + base + ';opacity:' + op + '" title="' + esc(tip) + '" data-tip="' + esc(tip) + '"></i>';
+        }).join('');
+        return '<div class="br"><span>' + esc(k) + '</span><span class="bt"><span class="bsg" style="width:' + Math.round(w) + '%">' + segs + '</span></span>' +
+          '<span class="v">' + esc(money(groups[k], 'KRW')) + '</span><span class="p">' + (total ? (groups[k] / total * 100).toFixed(1) : '0.0') + '%</span></div>';
+      }
       return '<div class="br"><span>' + esc(k) + '</span><span class="bt"><i style="width:' + Math.round(groups[k] / max * 100) + '%' + col + '"></i></span>' +
         '<span class="v">' + esc(money(groups[k], 'KRW')) + '</span><span class="p">' + (total ? (groups[k] / total * 100).toFixed(1) : '0.0') + '%</span></div>';
     }).join('') + '</div>';
@@ -5682,7 +5766,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   /* 정산용: 준비물 비용 (all=true 면 전체, 아니면 준비 완료한 것만) */
   function prepCosts(all) {
     return (S.data.preps || []).filter(function (r) { return r.amount !== '' && r.amount != null && (all || r.paid === 'Y'); })   // 정산은 결제 완료 체크한 것만
-      .map(function (r) { var k = prepKrwOf(r), st2 = S.data.trip.start_date; return { v: k.v || 0, sure: k.sure, cat: '준비물', m: r.method_id, dt: r.pay_date || '', pre: !r.pay_date || r.pay_date < st2 }; });
+      .map(function (r) { var k = prepKrwOf(r), st2 = S.data.trip.start_date; return { v: k.v || 0, sure: k.sure, cat: r.cost_cat || '미지정', sub: r.title || r.category || '준비물', m: r.method_id, dt: r.pay_date || '', pre: !r.pay_date || r.pay_date < st2 }; });   // 준비물도 비용 구분으로
   }
   /* ---------- 준비물 예약 캡처: 붙여넣기(Ctrl+V) · 이미지 선택 · 촬영/앨범 → 드라이브 저장 + 글자 읽어 칸 채우기 ---------- */
   /* 금액 입력칸: 쉼표 자동 (저장할 때는 쉼표를 빼고 숫자로) */
@@ -5887,7 +5971,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         (budget ? '<div class="meter scm' + (pct > 100 ? ' over' : '') + '"><i style="width:' + Math.min(pct, 100) + '%"></i></div>' : '') + '</div>' +
       '<div class="sc"><div class="lb">1인당 (' + members + '명)</div><div class="vl">' + esc(money(Math.round(cost / members), 'KRW')) + '</div></div></div>' +
       '<div class="chartrow c3">' + catDonut(Object.assign({}, byCat), total) + catDonut(Object.assign({}, byMethod), total, '결제수단별 지출', methodCol) + dayBars() + '</div>' +
-      fxResult() + bars('분류별', byCat, total) + noMethodList() + noCatList() + unpaidList() + krwTable() + flowBlock(doneC);
+      fxResult() + bars('분류별', byCat, total, doneC) + noMethodList() + noCatList() + unpaidList() + krwTable() + flowBlock(doneC);
     $('tabBody').innerHTML = h;
   }
 
@@ -6051,6 +6135,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       { k: 'amount', l: '비용', type: 'number', ph: '살 때만', row: 'c', w: 1.2 },
       { k: 'currency', l: '통화', type: 'select', code: 'currency', def: 'KRW', row: 'c', w: 0.9 },
       { k: 'method_id', l: '결제수단', type: 'select', src: 'methods', row: 'c', w: 1.5 },
+      { k: 'cost_cat', l: '비용 구분', type: 'select', code: 'cost_category', help: '정산·메인 분류에 이 구분으로 잡힘 (비용이 있으면 꼭 고르세요)' },
       { k: 'paid', l: '', type: 'yn', ph: '결제 완료' },
       { k: 'pay_date', l: '결제일', type: 'date', help: '산 날 · 신용카드면 청구일 계산에 씀 (비우면 사전결제로 봄)' },
       { k: 'memo', l: '메모' },
@@ -6429,9 +6514,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       h = '<div class="wallets">' + (d.wallets.length ? d.wallets.map(function (w) {
         return '<div class="wal"><button class="walpen" data-editpm="' + esc(w.method_id) + '" title="이름·내용 수정" aria-label="수정">✎</button><b>' + esc(w.name) + '</b><div class="big">' + esc(money(w.balance, w.currency)) + '</div>' +
           '<div class="meta">남은 잔액</div><dl>' +
+          (w.xin ? (function () {   // 환전(원화로 바꿔 온 돈)과 인출 받음(다른 카드에서 꺼낸 돈)을 따로
+            var eF = w.topup - w.xin, eK = w.krw - w.xinK;
+            return '<dt>환전</dt><dd>' + esc(money(eF, w.currency)) + '</dd>' +
+              '<dt class="sub">원화 · 환율</dt><dd class="sub">' + esc(money(eK, 'KRW')) + (eF ? ' · ' + esc(rateText(eK, eF, w.currency)) : '') + '</dd>' +
+              '<dt>인출 받음</dt><dd>' + esc(money(w.xin, w.currency)) + '</dd>' +
+              '<dt class="sub">' + esc((w.xfrom || []).join(', ') || '카드') + '에서</dt><dd class="sub">' + esc(money(w.xinK, 'KRW')) + (w.xin ? ' · ' + esc(rateText(w.xinK, w.xin, w.currency)) : '') + '</dd>' +
+              '<dt>평균 환율</dt><dd>' + esc(rateText(w.krw, w.topup, w.currency) || '—') + '</dd>';
+          })() :
           '<dt>환전·충전</dt><dd>' + esc(money(w.topup, w.currency)) + '</dd>' +
           '<dt>원화 합계</dt><dd>' + esc(money(w.krw, 'KRW')) + '</dd>' +
-          '<dt>평균 환율</dt><dd>' + esc(rateText(w.krw, w.topup, w.currency) || '—') + '</dd>' +
+          '<dt>평균 환율</dt><dd>' + esc(rateText(w.krw, w.topup, w.currency) || '—') + '</dd>') +
           (w.out ? '<dt>현금 인출</dt><dd>' + esc(money(w.out, w.currency)) + '</dd>' : '') +
           '<dt>지출 사용</dt><dd>' + esc(money(w.spent, w.currency)) + '</dd>' +
           (w.actual != null ? '<dt>실제 잔고</dt><dd>' + esc(money(w.actual, w.currency)) + (w.actual_at ? ' <small class="muted">' + esc(String(w.actual_at).slice(5).replace('-', '/')) + '</small>' : '') + '</dd>' +
@@ -6498,7 +6591,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var fail2 = function (x) { t.disabled = false; toast('실패: ' + (x.message || x)); };
     if (t.dataset.mmc != null) {
       var c = MM.costs[Number(t.dataset.mmc)]; if (!t.value) return; t.disabled = true;
-      call('saveRow', 'costs', { cost_id: c.id, category: t.value }).then(function () { done('비용 구분을 정했습니다'); }, fail2);
+      (c.tb === 'preps' ? call('saveRow', 'preps', { prep_id: c.id, cost_cat: t.value }) : call('saveRow', 'costs', { cost_id: c.id, category: t.value })).then(function () { done('비용 구분을 정했습니다'); }, fail2);
     } else if (t.dataset.mmk != null) {
       var k = MM.kcost[Number(t.dataset.mmk)]; t.disabled = true;
       call('setKindCost', k.kind, k.sub, t.value).then(function (list) { S.kinds = list; if (ST.data) ST.data.kinds = list; kdClass(); done('일정 구분의 비용 칸을 고쳤습니다'); renderSettings(); }, fail2);
@@ -7138,7 +7231,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function kSubRow(k) {
     var cats = (ST.data && ST.data.codes && ST.data.codes.cost_category) || [];
+    var cur = k.icon || '';
     return '<div class="ksub" data-old-sub="' + esc(k.sub || '') + '"><input type="text" class="k-sn" value="' + esc(k.sub || '') + '" placeholder="세부 이름" aria-label="세부 이름">' +
+      '<span class="k-ip"><span class="k-iv">' + ico(cur || subIcoAuto(k.sub, '') || 'pin') + '</span><select class="k-si" title="목록에서 세부 대신 보여 줄 아이콘" aria-label="세부 아이콘"><option value="">아이콘: 자동</option>' +
+        SUB_ICOS.map(function (n) { return '<option value="' + n + '"' + (n === cur ? ' selected' : '') + '>' + SUB_ICO_NM[n] + '</option>'; }).join('') + '</select></span>' +
       kSel('k-sc', cats, k.cost || '', '비용: 구분 따름') +
       '<button type="button" class="mv" data-kmv="-1" aria-label="위로">▲</button><button type="button" class="mv" data-kmv="1" aria-label="아래로">▼</button>' +
       '<button type="button" class="x" data-kdel aria-label="삭제">✕</button></div>';
@@ -7201,7 +7297,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       Array.prototype.forEach.call(b.querySelectorAll('.ksub'), function (r) {
         var sn = r.querySelector('.k-sn').value.trim();
         if (!sn) return;   // 빈 세부 줄은 무시
-        rows.push({ kind: nm, sub: sn, cost: r.querySelector('.k-sc').value, old_kind: ok, old_sub: r.dataset.oldSub || '' });
+        rows.push({ kind: nm, sub: sn, cost: r.querySelector('.k-sc').value, icon: r.querySelector('.k-si') ? r.querySelector('.k-si').value : '', old_kind: ok, old_sub: r.dataset.oldSub || '' });
       });
     });
     if (err) { $('formErr').textContent = err; return; }
@@ -7299,6 +7395,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       miniClose(); saveKindsForm(form, res, picks);
     };
   }
+  $('dlgForm').addEventListener('change', function (e) {   // 세부 아이콘 고르면 미리보기
+    var si = e.target.closest && e.target.closest('.k-si'); if (!si) return;
+    var row = si.closest('.ksub'), v = si.value || subIcoAuto(row.querySelector('.k-sn').value, '') || 'pin';
+    row.querySelector('.k-iv').innerHTML = ico(v);
+  });
   $('dlgForm').addEventListener('click', function (e) {
     if (e.target.closest('[data-tadd]')) {
       var d = document.createElement('div'); d.innerHTML = topicRow('', '');
