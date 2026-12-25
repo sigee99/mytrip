@@ -2549,8 +2549,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var cur = live.filter(function (t) { return t.start_date <= td && td <= t.end_date; })[0];
     var next = cur || live.filter(function (t) { return t.start_date > td; }).sort(function (a, b) { return String(a.start_date).localeCompare(String(b.start_date)); })[0];
     var over = trips.filter(function (t) { return tripState(t).k === 'over'; });
-    var emp = !next, mobv = window.matchMedia && matchMedia('(max-width:900px)').matches;
-    var dp = DECO && DECO.pick && (emp || !mobv) ? DECO.pick : null;   // 이번 접속에 고른 장식 사진은 처음부터 그려 둠 (다시 그릴 때 깜빡이지 않게)
+    var emp = !next;
+    var dp = DECO && DECO.pick && emp ? DECO.pick : null;   // 이번 접속에 고른 장식 사진은 처음부터 그려 둠 (다시 그릴 때 깜빡이지 않게)
     $('homeBody').innerHTML = '<div class="hsplit"><div class="hleft' + (emp ? ' hl-empty' : '') + (dp ? ' deco" style="--deco:url(&quot;' + esc(dp.u.replace(/"/g, '%22')) + '&quot;)' : '') + '">' + over.map(overCard).join('') + homeLeft(next, !!cur) + '<div class="hcap" id="hcap">' + (dp ? esc([dp.n, dp.t].filter(Boolean).join(' · ')) : '') + '</div><button type="button" class="hdx" data-decox title="이 사진 지우기 (다시 가져오지 않음)" aria-label="사진 지우기">✕</button></div><div class="hright">' + homeRight(trips, td) + '</div></div>';
     homeDeco();
     fitHomePic();
@@ -2576,12 +2576,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   var DECO = { list: null, got: false, pick: null };   // pick: 이번 접속에 고른 한 장 (다시 그려도 그대로)
   function homeDeco() {
     var mob = window.matchMedia && matchMedia('(max-width:900px)').matches;
-    if (mob) {   // 폰은 다가오는 여행이 없을 때만 (사진 + 안내가 첫 화면)
+    if (mob) {
       var tb = document.querySelector('.top'); if (tb && tb.offsetHeight) document.documentElement.style.setProperty('--toph', tb.offsetHeight + 'px');
-      if (!document.querySelector('.hleft.hl-empty')) return;
     }
+    if (!document.querySelector('.hleft.hl-empty')) return;   // 다가오는·진행 중인 여행이 없을 때만 (있으면 그 여행 사진이 카드에 나옴)
     var show = function (p) {
-      var b = document.querySelector('.hleft'); if (!b) return;
+      var b = document.querySelector('.hleft.hl-empty'); if (!b) return;   // 사진을 받는 사이 여행이 생겼으면 그리지 않음
       b.style.setProperty('--deco', 'url("' + p.u.replace(/"/g, '%22') + '")'); b.classList.add('deco');
       var c = $('hcap'); if (c) c.textContent = [p.n, p.t].filter(Boolean).join(' · ');
       decoFit();
