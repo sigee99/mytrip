@@ -1199,7 +1199,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .fldet tr.flsub{cursor:pointer}.fldet tr.flsub:hover td{background:#f1f3f5}
 .bpr{flex-wrap:wrap}.bpr .sgd1{width:78px}.bpgo{margin-left:6px;font-size:11.5px;color:var(--acc)}.bped{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bped label{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}.bped input{width:140px}.bped select{max-width:150px}
 .flp.done{opacity:.6}.flpc{display:flex;flex-direction:column;gap:2px;padding:0 12px 8px;font-size:12px;color:#495057}.flpc b{font-weight:600}
-.hpay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:12.5px;color:#495057;margin:0 0 8px}.hpay>span{font-weight:700}.hpay b{font-weight:500}.hpay b em{font-style:normal;font-weight:800;color:#d9480f;font-variant-numeric:tabular-nums}
+.hpay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:12.5px;color:#495057;margin:0 0 8px}.hpay>span{font-weight:700}.hpay b{font-weight:500}.hpay .hpb{display:inline-flex;align-items:baseline;gap:12px;margin:-3px -6px;padding:3px 6px;border:0;background:none;font:inherit;color:inherit;cursor:pointer}.hpay .hpb:hover{background:#e7f1fb}.hpay .hpb i{font-style:normal;font-weight:600}.payhl{animation:payhl 2.6s ease-out}@keyframes payhl{0%,55%{box-shadow:0 0 0 3px #ffd43b;background:#fff9db}100%{box-shadow:0 0 0 3px transparent}}tr.payhl td{animation:payhltd 2.6s ease-out}@keyframes payhltd{0%,55%{background:#fff3bf}}.hpay .hpb em{font-style:normal;font-weight:800;color:#d9480f;font-variant-numeric:tabular-nums}
 .fldet .flgrp td{background:#f8f9fb;font-weight:700;font-size:12.5px}.fldet .flst td{font-weight:700;border-bottom:1px solid #dee2e6}.fldet .fltot td{font-weight:800;font-size:14px;border-top:2px solid #adb5bd}
 .fldet .flsub td{font-size:11.5px;color:var(--mut);padding-top:2px;padding-bottom:4px}.fldet .flsub td:first-child{padding-left:22px}.fldet .due{color:#d9480f}.fldet .flnone td{color:#868e96}.flleg i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
 .fltab{width:100%;border-collapse:collapse;font-size:13px}.fltab th,.fltab td{border-bottom:1px solid #eef1f4;padding:6px 8px;text-align:left;vertical-align:top}.fltab th{color:var(--mut);font-weight:600;font-size:12px}
@@ -1564,7 +1564,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .hleft>*,.hright>*{flex:none}
 .hnext,.hnext.img{background:#0b4f93;margin-top:-12px}
 .hnd{font-size:48px}
-.hcity p{margin:0;font-size:13.5px;line-height:1.7;color:#3b4a5e}
+.hcity p{margin:0;font-size:13.5px;line-height:1.7;max-height:5.1em;overflow:hidden;color:#3b4a5e}   /* 소개는 3줄까지 (줄임표·링크는 cityFit) */
 .hcity .lnk{font-size:12.5px;color:#1c7ed6;text-decoration:none;white-space:nowrap}
 @media (max-width:900px){.hpic{height:300px}}
 
@@ -1778,6 +1778,7 @@ body.saving .top::after{content:'';position:absolute;left:0;right:0;bottom:0;hei
 .hyseg select option{background:#fff;color:var(--ink);font-weight:400}
 .hyseg button{height:32px}
 @media (max-width:900px){.hyseg{margin-top:0}}
+@media (min-width:901px){.hyseg{pointer-events:none}.hyseg>*{pointer-events:auto}.hpay{max-width:calc(100% - 200px)}}   /* 같은 줄에 겹치는 카드 결제 예정을 누를 수 있게 */
 
 .hpct{display:inline-block;width:46px;height:6px;background:#e9eef5;margin-right:6px;vertical-align:middle}
 .hpct i{display:block;height:100%;background:#2f9e44}.hpct.over i{background:#e03131}
@@ -2690,16 +2691,34 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   /* 여행지(도시) 소개: 위키백과 요약 (무료, 한 번 받으면 보관) */
   var HCITY = {};
   function cityHtml(v) { return v && v.s ? esc(v.s) + (v.u ? ' <a class="lnk" href="' + esc(v.u) + '" target="_blank" rel="noopener">위키백과 ›</a>' : '') : '소개 정보를 찾지 못했습니다.'; }
+  /* 소개 글이 3줄을 넘으면 「… 위키백과 ›」까지 3줄에 들어가게 글을 줄임 (칸 너비가 바뀌면 다시) */
+  function cityFit(v) {
+    var p = $('hcity'); if (!p || !v || !v.s || !p.clientWidth) return;
+    var full = String(v.s), put = function (n) { p.innerHTML = cityHtml(n >= full.length ? v : { s: full.slice(0, n).replace(/[\s,.(·]+$/, '') + '…', u: v.u }); };
+    var fits = function () { return p.scrollHeight <= p.clientHeight + 2; };
+    put(full.length); if (fits()) return;
+    var lo = 0, hi = full.length - 1;
+    while (lo < hi) { var mid = Math.ceil((lo + hi) / 2); put(mid); if (fits()) lo = mid; else hi = mid - 1; }
+    put(lo);
+  }
+  var CITY_NOW = '';
+  function cityRefit() { if (CITY_NOW && HCITY[CITY_NOW]) cityFit(HCITY[CITY_NOW]); }
+  window.addEventListener('resize', cityRefit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(cityRefit);
   var HCPEND = {};
   function homeCity(city, rg) {   // 제목의 도·시 문서로 찾음 (「제주」는 뜻이 여러 개인 문서라 「제주도」로). 도·시가 없는 제목은 제목 그대로
+    CITY_NOW = city;
     if (!city) return;
-    if (!HCITY[city]) { var sv = lsGet('myTrip.hc:' + city); if (sv && sv.s) { HCITY[city] = sv; var e0 = $('hcity'); if (e0) e0.innerHTML = cityHtml(sv); } }
+    if (!HCITY[city]) { var sv = lsGet('myTrip.hc:' + city); if (sv && sv.s) HCITY[city] = sv; }
+    cityRefit();
     if (HCITY[city] || HCPEND[city]) return;
     HCPEND[city] = 1;
     var ask = rg ? rg.c.map(function (x) { return { k: 'rg:' + x.w, t: x.w, g: x.g }; }) : [{ k: 'city:' + city, t: city }];
     call('getPlaceInfo', ask).then(function (m) {
       HCITY[city] = ask.map(function (x) { return m[x.k]; }).filter(Boolean)[0] || { s: '' }; if (HCITY[city].s) lsSet('myTrip.hc:' + city, HCITY[city]);
+      if (CITY_NOW !== city) return;
       var e = $('hcity'); if (e) e.innerHTML = cityHtml(HCITY[city]);
+      cityRefit();
     }).catch(function () { var e = $('hcity'); if (e) e.textContent = '소개 정보를 찾지 못했습니다.'; });
   }
   /* 오른쪽 통계: 다녀온(완료) 여행만 집계. 위의 [누적 | 연도] 버튼으로 범위를 고름
@@ -2741,11 +2760,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var pl = S.plans[String(t.trip_id)]; if (!pl || tStat(t) === '취소') return;
       var tt = tStat(t) === '완료' ? cost[t.trip_id] : null; if (!tt) { if (tStat(t) !== '완료') tt = tripTotals(pl); else return; }
       var keep = S.data; S.data = pl;
-      try { var fg = flowCalc(tt.doneArr || [], pl); Object.keys(fg.bills).forEach(function (k) { var b = fg.bills[k]; if (b.d && b.d > td) upPay[b.d] = (upPay[b.d] || 0) + b.v; }); } catch (e) {}
+      try { var fg = flowCalc(tt.doneArr || [], pl); Object.keys(fg.bills).forEach(function (k) { var b = fg.bills[k]; if (b.d && b.d > td) { var o = upPay[b.d] = upPay[b.d] || {}, id = String(t.trip_id); o[id] = o[id] || { t: t, v: 0 }; o[id].v += b.v; } }); } catch (e) {}
       S.data = keep;
     });
     var upK = Object.keys(upPay).sort().slice(0, 3);
-    var h = (upK.length ? '<div class="hpay"><span>카드 결제 예정</span>' + upK.map(function (d) { return '<b>' + esc(ymdDot(d)) + ' <em>' + esc(money(upPay[d], 'KRW')) + '</em></b>'; }).join('') + '</div>' : '') + seg;
+    var h = (upK.length ? '<div class="hpay"><span>카드 결제 예정</span>' + upK.map(function (d) {
+      var ids = Object.keys(upPay[d]);   // 같은 결제일에 여행이 여럿이면 여행 이름을 붙여 따로 (누르면 그 여행 정산으로)
+      return ids.map(function (id) {
+        var o = upPay[d][id];
+        return '<button type="button" class="hpb" data-paygo="' + esc(id) + '" data-payd="' + esc(d) + '" title="' + esc(o.t.title) + ' 정산 보기">' + esc(ymdDot(d)) + (ids.length > 1 ? '<i>' + esc(o.t.title) + '</i>' : '') + '<em>' + esc(money(o.v, 'KRW')) + '</em></button>';
+      }).join('');
+    }).join('') + '</div>' : '') + seg;
     // 세로 막대 두 개: 여행 비용(누적=등록된 연도 전부, 연도=1~12월) · 비용 구성(분류별)
     var ks = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
     var vcol = function (items, wide) {   // items: [{l, v, sub, col}]
@@ -5168,6 +5193,27 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var t = e.target.closest && e.target.closest('[data-bill]'); if (!t) return;
     e.preventDefault(); e.stopPropagation(); billPop(t.dataset.bill, t.dataset.billk);
   });
+  /* 메인 「카드 결제 예정」을 누르면: 그 여행 정산 탭 → 그 결제일 칩을 펼치고 청구 줄까지 잠깐 강조 */
+  var PAYGO = null;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-paygo]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    PAYGO = { trip: b.dataset.paygo, d: b.dataset.payd, till: Date.now() + 8000 };
+    S.resume = { trip: PAYGO.trip, tab: 'settle' };
+    openTrip(PAYGO.trip);
+  });
+  ['wheel', 'touchstart', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { if (PAYGO && PAYGO.hit) PAYGO = null; }, { passive: true }); });   // 직접 움직이기 시작하면 더 끌어가지 않음
+  function payGoShow() {   // 정산을 그릴 때마다: 환율을 받아 다시 그려도 보던 자리 유지
+    var g = PAYGO; if (!g) return;
+    if (Date.now() > g.till || S.tab !== 'settle' || String(S.data.trip.trip_id) !== g.trip) { PAYGO = null; return; }
+    var hit = [].filter.call(document.querySelectorAll('#tabBody [data-billk]'), function (x) { return x.dataset.billk.replace('*', '') === g.d; });
+    var chip = hit.map(function (x) { return x.closest('details.flp'); }).filter(Boolean)[0];
+    if (!hit.length) return;
+    g.hit = 1;
+    if (chip) { chip.open = true; chip.classList.add('payhl'); }
+    hit.forEach(function (x) { if (x.tagName === 'TR') x.classList.add('payhl'); });
+    (chip || hit[0]).scrollIntoView({ block: 'center' });
+  }
   /* 결제수단 미지정: 비용·숙박·준비물을 모아 여기서 바로 지정 */
   function noMethodList() {
     var rows = [];
@@ -5546,6 +5592,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       '<div class="chartrow c3">' + catDonut(Object.assign({}, byCat), total) + catDonut(Object.assign({}, byMethod), total, '결제수단별 지출', methodCol) + dayBars() + '</div>' +
       flowBlock(doneC) + fxResult() + bars('분류별', byCat, total, doneC) + noMethodList() + noCatList() + unpaidList() + krwTable();
     $('tabBody').innerHTML = h;
+    payGoShow();
   }
 
   /* 환전 성적: 이 여행에 쓴 환전·충전의 평균 환율 vs 여행 종료일 환율 (여행 전·중이면 오늘 환율) */
