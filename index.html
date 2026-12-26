@@ -370,7 +370,6 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 .kd .list .it .c-tr,.kd .list .it .c-meal{display:none}
 
 .list .it.dstart,.list .it.dend{background:#eaf8fd}
-.bksub{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.bksub button{font:inherit;font-size:12.5px;padding:3px 10px;border:1px solid var(--line);background:#fff;cursor:pointer}.bksub button.on{background:#00b4ec;border-color:#00b4ec;color:#fff}
 .list .it.dstart{box-shadow:inset 0 2px 0 #00b4ec}
 .list .it.dend{box-shadow:inset 0 -2px 0 #00b4ec}
 .list .it.dstart.on,.list .it.dend.on{background:var(--acc2)}
@@ -5824,7 +5823,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     bucket: { title: '버킷리스트', id: 'bucket_id', fields: [
       { k: 'topic', l: '주제', type: 'select', code: 'bucket_topic', req: 1, nokd: 1 },
       { k: 'topic', l: '구분', type: 'select', src: 'btops', req: 1, row: 'k', kd: 1 },
-      { k: 'sub', l: '세부', type: 'select', src: 'kindsub', row: 'k', kd: 1 },
+      { k: 'sub', type: 'hidden', kd: 1 },   // 버킷은 소분류를 쓰지 않음 (예전에 저장한 값은 시트에 그대로)
       { k: 'place_id', l: '숙소 관리에서 고르기', type: 'select', src: 'stayPlaces' },
       { k: 'address', l: '장소', map: 1, ph: '오른쪽 지도 버튼으로 검색·선택' },
       { k: 'title', l: '명칭', req: 1, ph: '장소를 고르면 자동으로 채워집니다 (직접 입력 가능)' },
@@ -5885,7 +5884,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
 
   function openBucket(topic, force) {
-    if (topic) { BK.topic = topic; BK.sub = ''; }
+    if (topic) { BK.topic = topic; }
     showView('bucket');
     if (ST.data && !ST.stale && !force) { renderBucket(); return Promise.resolve(); }
     if (!ST.data) $('bkBody').innerHTML = skel(4);
@@ -5928,19 +5927,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     $('bkTitle').textContent = BK.topic && BK.topic !== '전체' ? BK.topic : 'Bucket List';
     bucketBand();
     var rows = all.filter(function (b) { return (BK.topic === '전체' || b.topic === BK.topic) && inScope(b.country, BK.scope); });
-    // 새 구분: 고른 구분 안에서 세부로 한 번 더 거르기 (예: 휴식 › 카페)
-    var subs = kd && BK.topic !== '전체' ? kSubs(BK.topic).map(function (k) { return k.sub; }).filter(function (x) { return rows.some(function (b) { return b.sub === x; }); }) : [];
-    if (BK.sub && subs.indexOf(BK.sub) < 0) BK.sub = '';
-    if (BK.sub) rows = rows.filter(function (b) { return b.sub === BK.sub; });
-    var subBar = subs.length ? '<div class="bksub">' + [''].concat(subs).map(function (x) { return '<button type="button" class="' + (x === (BK.sub || '') ? 'on' : '') + '" data-bksub="' + esc(x) + '">' + esc(x || '전체') + '</button>'; }).join('') + '</div>' : '';
     var done = rows.filter(function (b) { return b.state === '달성'; }).length;
     $('bkBody').innerHTML = donuts(topics, all) + '<div class="bar">' + segHtml(BK.scope, 'bucket') + '<span class="meta">' + rows.length + '개 중 ' + done + '개 달성</span>' +
-      (kd ? '<button class="btn sub" data-kinds>구분 편집</button>' : '<button class="btn sub" data-topics>주제 편집</button>') + '<button class="btn" data-add="bucket">+ 추가</button></div>' + subBar +
+      (kd ? '<button class="btn sub" data-kinds>구분 편집</button>' : '<button class="btn sub" data-topics>주제 편집</button>') + '<button class="btn" data-add="bucket">+ 추가</button></div>' +
       '<div class="bksplit' + (BK.map ? ' withmap' : '') + '"><div class="bktbl">' +
       table(sortHeads('bk', [kd ? '구분' : '주제', kd ? '국내외' : '구분', '지역', '명칭', '방문', '최근 방문', '상태']).concat(['지도']), sortRows('bk', rows).map(function (b) {
         var st = b.state === '달성' ? '<span class="tag y">달성</span>' : b.state === '계획됨' ? '<span class="tag plan">계획됨</span>' : '<span class="tag">미실행</span>';
         var v = b.visits || [], has = b.lat !== '' && b.lat != null && b.lat !== 'X';
-        return { id: b.bucket_id, cells: [kd ? '<span class="ev kd" style="--kc:' + kColor(b.topic) + '"><b>' + esc(b.topic) + '</b>' + (b.sub ? '<i>' + esc(b.sub) + '</i>' : '') + '</span>' : '<span class="tag">' + esc(b.topic) + '</span>', esc(areaLabel(b.country)), esc(b.region),
+        return { id: b.bucket_id, cells: [kd ? '<span class="ev kd" style="--kc:' + kColor(b.topic) + '"><b>' + esc(b.topic) + '</b></span>' : '<span class="tag">' + esc(b.topic) + '</span>', esc(areaLabel(b.country)), esc(b.region),
           '<b>' + esc(b.title) + '</b>', v.length ? '<span class="vcnt">' + v.length + '회</span>' : '',
           v.length ? esc(dotDate(v[0].date) + ' ' + v[0].trip) : '', st,
           has ? '<button class="bkmapbtn' + (String(BK.map) === String(b.bucket_id) ? ' on' : '') + '" data-bkmap="' + esc(b.bucket_id) + '" title="지도에서 보기" aria-label="지도에서 보기">' + ico('pin') + '</button>' : ''] };
@@ -6622,7 +6616,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         }).catch(function (e) { $('regionInfo').textContent = '장소 찾기 실패: ' + (e.message || e); });
       };
     }
-    if (tab === 'bucket' && KD() && el('sub')) kindWire(form, el, 'topic');
+    if (tab === 'bucket' && KD() && el('sub')) {   // 구분을 바꾸면 그 구분에 없는 예전 소분류 값은 비움 (되돌리면 다시 살림)
+      var sub0 = el('sub').value, top0 = el('topic').value;
+      el('topic').addEventListener('change', function () { var tv = this.value; el('sub').value = tv === top0 || kSubs(tv).some(function (x) { return x.sub === sub0; }) ? sub0 : ''; });
+    }
     if (tab === 'payment_methods' && el('bill_day')) {   // 결제일·이용기간은 신용카드일 때만 (안내는 줄 아래 한 줄)
       var hintAfter = function (cls, txt) { var r = form.querySelector('.' + cls); if (r && !(r.nextElementSibling && r.nextElementSibling.classList.contains('pmh'))) { var d = document.createElement('div'); d.className = 'hint pmh pmh-' + cls; d.textContent = txt; r.parentNode.insertBefore(d, r.nextSibling); } };
       hintAfter('fr-pm3', 'Y: 환전·충전 기록으로 잔액과 평균 환율을 계산 (현금, 트래블카드)');
@@ -7412,7 +7409,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var st = e.target.closest('[data-set]');
     if (st) { ST.tab = st.dataset.set; openSettings(); renderSettings(); return; }
     var bk = e.target.closest('[data-bk]');
-    if (bk) { if (S.view !== 'bucket') { openBucket(bk.dataset.bk); return; } BK.topic = bk.dataset.bk; BK.sub = ''; renderBucket(); renderNav(); return; }
+    if (bk) { if (S.view !== 'bucket') { openBucket(bk.dataset.bk); return; } BK.topic = bk.dataset.bk; renderBucket(); renderNav(); return; }
     var sc = e.target.closest('[data-scope]');
     if (sc) {
       if (sc.dataset.scopeFor === 'bucket') { BK.scope = sc.dataset.scope; renderBucket(); }
@@ -7431,8 +7428,6 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var tp = e.target.closest('[data-topics]');
     if (tp) { openTopics(); return; }
     if (e.target.closest('[data-kinds]')) { openKinds(); return; }
-    var bs = e.target.closest('[data-bksub]');
-    if (bs) { BK.sub = bs.dataset.bksub; renderBucket(); return; }
     var bn = e.target.closest('[data-bknav]');
     if (bn) { openBucket(bn.dataset.bknav); return; }
     var act = e.target.closest('[data-act]');
