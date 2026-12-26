@@ -2344,9 +2344,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     return rg;
   }
   function regionIs(id, rg) { return lsGet('myTrip.rg:' + id) === (rg ? rg.n : ''); }   // 받는 사이 지역이 바뀌었으면 늦게 온 사진은 버림
-  /* 사진 띠 요청: 그날(date 없으면 여행 전체) 일정 중 주소(위치)가 있는 명소·음식·쇼핑 장소 (경유·숙소·집 제외)
-     a = 버킷리스트 장소(1순위), r = 지역(광역시 / 도는 시·군, 2순위 추천 명소용), b = 나머지(3순위)
-     t = 제목의 도·시 (여행 전체를 물을 때만, 위에서 사진이 모자라면 그 지역 사진) */
+  /* 사진 요청 (여정 위 사진 띠·메인 큰 사진 공용): 여정에 등록된 장소와 같은 지역의 버킷리스트 장소를 섞어 6곳
+     (위치가 있는 명소·음식·쇼핑·숙소, 집·출발지·이동·경유 제외) → a, 사진이 나온 곳이 2곳이 안 되면 서버가 제목의 도·시(t) 사진으로 채움
+     names = 후보 장소 이름 전체 (보고 있던 사진이 아직 맞는 장소인지 확인용) */
   function regionOf(p) {
     var a = String(p.address || '');
     var m = a.match(/(\S+(?:광역시|특별시|특별자치시))/) || a.match(/(?:^|\s)(\S+[시군])(?=\s|$)/);
@@ -2358,24 +2358,53 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (i.kind) return /방문|관광|체험/.test(i.kind) ? '명소' : /식사|카페/.test(i.kind) ? '음식' : /쇼핑/.test(i.kind) ? '쇼핑' : '';
     return /관광|명소/.test(p.category || '') ? '명소' : /식당|카페/.test(p.category || '') ? '음식' : /쇼핑/.test(p.category || '') ? '쇼핑' : '';
   }
-  function bandReq(d, date) {
-    var a = [], b = [], seen = {}, vote = {};
-    (d.items || []).forEach(function (i) {
-      if (date && i.date !== date) return;
-      var pid = i.place_id === '@stay' ? stayPidOn(d, i.date) : i.place_id;
-      if (!pid || pid === '@depart') return;
-      var p = (d.places || {})[pid]; if (!p || /거점|출발지/.test(p.category || '')) return;
-      var rg = regionOf(p); if (rg) vote[rg] = (vote[rg] || 0) + 1;   // 지역은 숙소까지 포함해 가장 많이 나온 곳
-      if (i.place_id === '@stay' || (KD() ? kRole(i) === '이동' || kRole(i) === '숙소' : i.event === '경유') || /숙소/.test(p.category || '') || !(Number(p.lat) || Number(p.lng))) return;
-      var bk = i.bucket_id && ST.data && (ST.data.bucket || []).filter(function (x) { return String(x.bucket_id) === String(i.bucket_id); })[0];
-      if (!bk && !spotType(i, p)) return;
-      var nm = (bk && bk.title) || p.name || i.title; if (!nm || seen[nm]) return;
-      seen[nm] = 1; (bk ? a : b).push({ n: nm, lat: Number(p.lat), lng: Number(p.lng), pid: pid });
-    });
-    var r = Object.keys(vote).sort(function (x, y) { return vote[y] - vote[x]; });
-    if (!r.length && d.trip) { var c = String(d.trip.title || '').replace(/\s*(여행|가족|겨울|여름|봄|가을|\d+박\d+일).*$/, '').trim(); if (c) r = [cityWiki(c)]; }
-    return { a: a.slice(0, 6), r: r.slice(0, 2), b: b.slice(0, 6), t: !date && d.trip ? titleRegion(d.trip.title) : null };
+  function inRegion(b, rg) {   // 버킷 장소가 제목의 도·시 안에 있는지 (주소·지역 이름으로)
+    var w = (String(b.address || '') + ' ' + String(b.region || '')).split(/[\s,]+/).filter(Boolean);
+    if (!rg.kr) {
+      if (b.country && isDomestic(b.country)) return false;
+      if (String(b.country || '') === rg.n) return true;
+      return w.some(function (x) { return x === rg.n || x.replace(/[시부도현]$/, '') === rg.n; });
+    }
+    if (b.country && !isDomestic(b.country)) return false;
+    var gg = w.some(function (x) { return KR_DO[x] === '경기도'; });
+    if (KR_DO[rg.n]) return w.some(function (x) { return KR_DO[x] === rg.n; }) || (rg.n === '제주도' && w.some(function (x) { return x === '제주시' || x === '서귀포시'; }));
+    if (KR_METRO[rg.n]) return w.some(function (x) { return x === KR_METRO[rg.n] || x === rg.n || x === rg.n + '시'; }) && !(rg.n === '광주' && gg);
+    if (rg.n === '광주시' && !gg) return false;
+    return w.some(function (x) { return x === rg.n || x + '시' === rg.n; });
   }
+  function bandReq(d) {
+    var a = [], b = [], seen = {}, usedB = {}, vote = {}, t = d.trip || {}, rg = titleRegion(t.title), SP = {};
+    var add = function (l, nm, lat, lng, pid) {
+      nm = String(nm || '').replace(/\(.*?\)/g, '').trim();   // 서버와 같게 괄호는 뺀 이름
+      if (!nm || seen[nm] || /^(우리\s*)?집$/.test(nm) || !(Number(lat) || Number(lng))) return;
+      seen[nm] = 1; l.push({ n: nm, lat: Number(lat), lng: Number(lng), pid: pid || '' });
+    };
+    var bks = (ST.data && ST.data.bucket) || [];
+    ((ST.data && ST.data.places) || []).forEach(function (p) { SP[String(p.place_id)] = p; });
+    (d.items || []).forEach(function (i) {
+      var stay = i.place_id === '@stay', pid = stay ? stayPidOn(d, i.date) : i.place_id;
+      if (!pid || pid === '@depart' || String(pid) === String(t.depart_place_id || '')) return;
+      var p = (d.places || {})[pid]; if (!p || /거점|출발지/.test(p.category || '')) return;
+      var r1 = regionOf(p); if (r1) vote[r1] = (vote[r1] || 0) + 1;
+      if (i.status === '취소' || (KD() ? kRole(i) === '이동' : i.event === '경유')) return;
+      var bk = i.bucket_id && bks.filter(function (x) { return String(x.bucket_id) === String(i.bucket_id); })[0];
+      if (!bk && !stay && !/숙소/.test(p.category || '') && !spotType(i, p)) return;
+      if (bk) usedB[String(bk.bucket_id)] = 1;
+      add(a, (bk && bk.title) || p.name || i.title, p.lat, p.lng, pid);
+    });
+    if (rg) bks.forEach(function (x) {
+      if (usedB[String(x.bucket_id)]) return;
+      var p = SP[String(x.place_id || '')] || {}, ll = Number(x.lat) || Number(x.lng) ? x : p;
+      if (inRegion({ address: x.address || p.address, region: x.region || p.region, country: x.country || p.country }, rg)) add(b, x.title, ll.lat, ll.lng, x.place_id);
+    });
+    var shuf = function (l) { return l.sort(function () { return Math.random() - 0.5; }); };
+    shuf(a); shuf(b);
+    var na = Math.min(a.length, Math.max(3, 6 - b.length)), r = Object.keys(vote).sort(function (x, y) { return vote[y] - vote[x]; });   // 반반, 한쪽이 모자라면 다른 쪽으로 채움
+    return { a: a.slice(0, na).concat(b.slice(0, 6 - na)), r: a.length + b.length < 2 ? r.slice(0, 2) : [], b: [], t: rg, names: seen };
+  }
+  function bandCall(q) { return call('getBandPhotos', { a: q.a, r: q.r, b: q.b, t: q.t }); }
+  // 보관해 둔 사진이 이제 맞지 않는지: 새로 받은 목록에도, 지금 후보 장소에도 없는 사진이면 (맞으면 그대로 두어 화면이 깜빡이지 않게)
+  function bandOld(l, now, names) { return (l || []).some(function (p) { return !names[p.t] && !(now || []).some(function (x) { return x.u === p.u; }); }); }
   function stayPidOn(d, date) {
     var st = (d.stays || []).filter(function (s) { return s.check_in <= date && date < s.check_out; })[0] || (d.stays || []).filter(function (s) { return s.check_out === date; })[0];
     return st ? String(st.place_id) : '';
@@ -2414,36 +2443,25 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     };
     next();
   }
-  function photoBand() {   // 선택한 날의 일정 장소 기준 (그날 사진이 없으면 여행 전체 장소)
+  function photoBand() {   // 여정에 등록된 장소 + 같은 지역 버킷 장소 (날짜와 상관없이 같은 목록, 날짜를 바꾸면 그중 다른 두 장)
     if (APHONE) return;   // 안드로이드폰은 상단 사진 띠를 쓰지 않음 (사진 요청도 안 함)
-    // 메인 큰 사진과 같은 방식: 여행·날짜별 사진 목록을 기기에 저장해 두고 바로 표시 → 앱을 켠 뒤 그 날짜를 처음 볼 때 뒤에서 한 번만 새로 받음 (바뀐 경우에만 다시 그림)
-    var t = S.data.trip, day = S.day || '', key = String(t.trip_id) + ':' + day, box = $('pband'), rg = regionSync(t);
+    // 여행별 사진 목록을 기기에 저장해 두고 바로 표시 → 앱을 켠 뒤 처음 볼 때(또는 장소가 바뀌었을 때) 뒤에서 한 번만 새로 받음
+    var d = S.data, t = d.trip, id = String(t.trip_id), key = id + ':' + (S.day || ''), ak = id + ':*', box = $('pband'), rg = regionSync(t);
     if (PB.trip === key) return;
     PB.trip = key; PB.done = PB.done || {};
-    var lk = function (k) { return 'myTrip.pb:' + k; };
-    if (!PB.cache[key]) { var sv = lsGet(lk(key)); if (sv && sv.length) PB.cache[key] = sv; }
-    var shown = '';
-    if (PB.cache[key] && PB.cache[key].length) { fillBand(box, 't' + key, PB.cache[key], true); shown = JSON.stringify(PB.cache[key].slice(0, 4)); }
-    else box.innerHTML = PBPH;
-    if (PB.done[key]) return;
-    PB.done[key] = 1;
-    var d = S.data;
-    var put = function (l) {
-      if (!regionIs(t.trip_id, rg)) return;
-      if (l && l.length) { PB.cache[key] = l; lsSet(lk(key), l); }
-      if (PB.trip === key && PB.cache[key] && JSON.stringify(PB.cache[key].slice(0, 4)) !== shown) fillBand(box, 't' + key, PB.cache[key], true);
-    };
-    var whole = function () {
-      var ak = String(t.trip_id) + ':*';
-      if (!PB.cache[ak]) { var sa = lsGet(lk(ak)); if (sa && sa.length) PB.cache[ak] = sa; }
-      if (PB.cache[ak] && PB.done[ak]) return put(PB.cache[ak]);
-      PB.done[ak] = 1;
-      return call('getBandPhotos', bandReq(d)).then(function (l) { if (!regionIs(t.trip_id, rg)) return; if (l && l.length) { PB.cache[ak] = l; lsSet(lk(ak), l); } put(PB.cache[ak] || []); });
-    };
-    call('getBandPhotos', bandReq(d, day)).then(function (l) {
-      if (l && l.length) return put(l);
-      return whole();
-    }).catch(function () { delete PB.done[key]; delete PB.done[String(t.trip_id) + ':*']; });
+    if (!PB.cache[ak]) { var sv = lsGet('myTrip.pb:' + ak); if (sv && sv.length) PB.cache[ak] = sv; }
+    if (PB.cache[ak] && PB.cache[ak].length) fillBand(box, 't' + key, PB.cache[ak]);
+    else { box.dataset.tag = 't' + key; box.innerHTML = PBPH; }
+    ensureST().catch(function () {}).then(function () {   // 버킷 목록을 받은 뒤에
+      var q = bandReq(d), sig = Object.keys(q.names).sort().join('|') + '#';
+      if (PB.done[ak] === sig) return;
+      PB.done[ak] = sig;
+      return bandCall(q).then(function (l) {
+        if (!regionIs(id, rg) || PB.done[ak] !== sig || !l || !l.length) return;
+        var old = PB.cache[ak]; PB.cache[ak] = l; lsSet('myTrip.pb:' + ak, l);
+        if (PB.trip && PB.trip.indexOf(id + ':') === 0 && (!old || !old.length || bandOld(old, l, q.names))) fillBand(box, 't' + PB.trip, l);
+      });
+    }).catch(function () { delete PB.done[ak]; });
   }
   /* 버킷리스트 위 사진: 지금 주제에 등록된 장소들 중 무작위 네 곳을 골라 사진을 찾고 두 장 표시 (주제를 바꿀 때마다 새로)
      사진: 위키백과 → 구글 장소 사진 → 근처 위키미디어 순 */
@@ -2681,12 +2699,18 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (PB.cache[key]) show(PB.cache[key]);   // 보관해 둔 목록으로 먼저 보여 주고, 아래에서 이번 접속에 한 번 새로 받음
     if (HPEND[key]) return;                    // 요청 중이거나 이번 접속에 이미 받음
     if (!pl && HOME_LOADING) return;   // 일정(명소 후보)을 받은 뒤 다시 그릴 때 요청 — 도시 이름만으로는 사진이 없는 경우가 많음
-    var req = { a: [], r: [], b: [] };
-    try { req = bandReq(pl || { items: [], places: {}, trip: t }); } catch (e) {}   // 여행 화면 사진 띠와 같은 기준 (여행 전체)
-    req.t = rg;
     HPEND[key] = 1;
-    var keep = function (l) { if (!regionIs(key, rg)) return; if (l && l.length) { PB.cache[key] = l; lsSet('myTrip.hp:' + key, l); } show(PB.cache[key] || []); };
-    call('getBandPhotos', req).then(keep).catch(function () { delete HPEND[key]; });
+    ensureST().catch(function () {}).then(function () {
+      var q = bandReq(pl || { items: [], places: {}, trip: t });   // 여행 화면 사진 띠와 같은 기준
+      return bandCall(q).then(function (l) {
+        if (!regionIs(key, rg)) return;
+        if (l && l.length) {
+          PB.cache[key] = l; lsSet('myTrip.hp:' + key, l);
+          if (HPICK[key] && bandOld([HPICK[key]], l, q.names)) HPFRESH[key] = 1;   // 보던 사진이 이제 맞지 않으면 새 목록에서 다시 고름
+        }
+        show(PB.cache[key] || []);
+      });
+    }).catch(function () { delete HPEND[key]; });
   }
   /* 여행지(도시) 소개: 위키백과 요약 (무료, 한 번 받으면 보관) */
   var HCITY = {};
@@ -7120,7 +7144,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function openMap(kw) {
     $('dlgWrap').classList.add('wide');
     $('mapPane').hidden = false;
-    $('mpResults').innerHTML = ''; MP.q = '';
+    $('mpResults').innerHTML = ''; MP.q = ''; MP.aq = '';
     $('mpOk').disabled = true;
     $('mpAddr').textContent = '위치를 고르세요';
     $('mpQ').value = fv('address') || fv('name_local') || fv('name') || fv('title');
@@ -7176,10 +7200,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     MP.pick = r; $('mpOk').disabled = false; $('mpAddr').textContent = r.address;
   }
   // 검색한 이름 = 장소 명칭 (직접 검색했을 때만 · 주소로 검색한 건 명칭으로 쓰지 않음)
+  // 창을 열 때 저절로 검색한 말(장소 칸에 친 이름)도 명칭이 비어 있으면 명칭으로 (주소·지역 이름은 빼고)
+  function nameQ(q) {
+    q = String(q || '').trim(); var w = q.split(/[\s,]+/);
+    if (!q || isAddrQ(q) || /대한민국/.test(q) || (w.length === 1 && titleRegion(q))) return '';
+    return w.length > 1 && w.every(function (x) { return KR_DO[x] || /(시|군|구|읍|면|동|리|가)$/.test(x); }) ? '' : q;
+  }
   function isAddrQ(q) { return /\d/.test(q) && /(로|길|동|읍|면|리|번지|丁目|番|号|区|市|-)/.test(q); }
   function mapSearch(auto) {
     var q = $('mpQ').value.trim(); if (!q) return;
     MP.q = auto || isAddrQ(q) ? '' : q;
+    if (auto) MP.aq = nameQ(q);
     $('mpResults').innerHTML = '<div class="meta">찾는 중…</div>';
     call('geoSearch', q).then(function (list) {
       MP.results = list;
@@ -7238,10 +7269,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var set = function (k, v, onlyEmpty) { var e = form.elements.namedItem(k); if (e && (!onlyEmpty || !e.value)) e.value = v == null ? '' : v; };
     set('address', p.address); set('lat', p.lat); set('lng', p.lng);
     // 명칭 (모든 지도 등록 공통): 이름으로 검색해서 골랐으면 검색한 이름으로 바꿈 (그 뒤 직접 고칠 수 있음)
-    //   검색 없이 지도만 찍었으면 명칭이 비어 있을 때만 결과 이름으로
+    //   장소 칸에 친 이름으로 저절로 찾았거나 지도만 찍었으면 명칭이 비어 있을 때만 (친 이름 → 결과 이름)
     var tt = form.elements.namedItem(form.elements.namedItem('name') ? 'name' : 'title');
     if (tt && form.dataset.tab !== 'trips') {
-      var pn = (MP.q || '').trim() || p.name || '';
+      var pn = (MP.q || '').trim() || MP.aq || p.name || '';
       if (pn && (MP.q || !tt.value)) tt.value = pn;
     }
     set('country', p.country); set('region', p.region);
