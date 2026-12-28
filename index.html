@@ -4434,26 +4434,30 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (r.date) { $('cfD').value = r.date; mark($('cfD')); }
     if (r.paid) { $('cfP').checked = true; n++; }
     if (m) m.textContent = r.amount ? '🧾 영수증 내용으로 노란 칸을 채웠습니다 · 확인 후 저장하세요' : '🧾 영수증에서 금액을 찾지 못했습니다 · 직접 넣어 주세요';
+    var no = r.last4 || r.tail;
+    if (m && no && !mid) m.textContent += ' · 카드 끝 ' + no + (rcCards().some(function (c) { return c.type !== '현금' && rcNoFits(c, r); }) ? '번이 여러 장이라 결제수단은 직접 골라 주세요' : '번을 등록된 결제수단에서 찾지 못했습니다');
   }
-  function rcMethod(r, curArg) {   // 영수증의 끝 4자리 → 카드사 이름 → 현금 순으로 결제수단 찾기
-    var tc = tripCurs(), ms = (ST.data.methods || []).filter(function (m) { return m.active !== 'N' && methodFits(m, tc); });
-    var hit = r.last4 && ms.filter(function (m) { return String(m.last4 || '') === r.last4; })[0];
-    if (!hit && (r.tail || r.card)) {   // 카드 앱 화면: 끝 3자리 → 카드 이름에 든 말이 가장 많이 맞는 것 하나 (번호가 다른 카드는 제외)
-      var norm = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, ''); }, tl = function (m) { return String(m.last4 || '').slice(-3); };
-      var one = function (l) { return l.length === 1 ? l[0] : null; }, cs = ms.filter(function (m) { return m.type !== '현금'; });
-      if (r.tail) { hit = one(cs.filter(function (m) { return tl(m) === r.tail; })); cs = cs.filter(function (m) { return !m.last4; }); }
-      var w = (String(r.card || '').match(/[A-Za-z]+(?:\s+[A-Za-z]+)*|[가-힣]{2,}/g) || []).map(norm).filter(function (x) { return x.length >= 2 && !/^(카드|신용|체크|신용카드|체크카드|개인|본인|가족|card)$/.test(x); });
-      if (!hit && w.length) {
-        var sc = cs.map(function (m) { var t = norm([m.issuer, m.brand, m.name].join(' ')); return w.filter(function (x) { return t.indexOf(x) >= 0; }).length; }), top = Math.max.apply(null, sc.concat([0]));
-        if (top) hit = one(cs.filter(function (m, k) { return sc[k] === top; }));
-      }
-      return hit ? String(hit.method_id) : '';   // 다른 카드로 잘못 고르지 않게 여기서 끝냄
-    }
-    if (!hit && r.hints && r.hints.length) hit = ms.filter(function (m) {
-      var t = [m.issuer, m.brand, m.name].join(' ').toUpperCase();
-      return m.type !== '현금' && r.hints.some(function (h) { return t.indexOf(String(h).toUpperCase()) >= 0; });
-    })[0];
-    if (!hit && r.cash) {
+  /* 영수증·카드 앱 캡처의 결제수단 찾기: 카드 이름은 사이트마다 달라서 번호를 먼저 보고, 이름은 번호로 하나를 못 정할 때만
+     번호: 끝 4자리(1234) 또는 일부만 보이는 3자리(*293 · 293*) */
+  function rcNoFits(m, r) {
+    var d = String(m.last4 || '').replace(/\D/g, ''); if (!d) return false;
+    d = ('0000' + d).slice(-4);   // 시트가 앞자리 0을 지운 번호도 4자리로
+    return r.last4 ? d === String(r.last4) : d.slice(1) === String(r.tail) || d.slice(0, 3) === String(r.tail);
+  }
+  function rcCards() { var tc = tripCurs(); return (ST.data.methods || []).filter(function (m) { return m.active !== 'N' && methodFits(m, tc); }); }
+  function rcMethod(r, curArg) {
+    var ms = rcCards(), cards = ms.filter(function (m) { return m.type !== '현금'; }), no = r.last4 || r.tail, hit = null;
+    var norm = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, ''); };
+    var words = (String(r.card || '').match(/[A-Za-z]+(?:\s+[A-Za-z]+)*|[가-힣]{2,}/g) || []).concat(r.hints || []).map(norm).filter(function (x, k, l) { return x.length >= 2 && l.indexOf(x) === k && !/^(카드|신용|체크|신용카드|체크카드|개인|본인|가족|card)$/.test(x); });
+    var byName = function (l) {   // 이름·카드사에 맞는 말이 가장 많은 카드 하나 (비슷한 카드가 여럿이면 고르지 않음)
+      var sc = l.map(function (m) { var t = norm([m.issuer, m.brand, m.name].join(' ')); return words.filter(function (x) { return t.indexOf(x) >= 0; }).length; }), top = Math.max.apply(null, sc.concat([0]));
+      var w = l.filter(function (m, k) { return top && sc[k] === top; }); return w.length === 1 ? w[0] : null;
+    };
+    if (no) {
+      var same = cards.filter(function (m) { return rcNoFits(m, r); });
+      hit = same.length === 1 ? same[0] : same.length ? byName(same) : byName(cards.filter(function (m) { return !m.last4; }));   // 번호가 다른 카드는 이름이 비슷해도 고르지 않음
+    } else if (words.length) hit = byName(cards);
+    if (!hit && !no && r.cash) {
       var cur = curArg || ($('cfC') ? $('cfC').value : 'KRW');
       hit = ms.filter(function (m) { return m.type === '현금' && (m.fx_wallet === 'Y' ? m.wallet_currency : 'KRW') === cur; })[0];
     }
