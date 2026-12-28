@@ -469,6 +469,7 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 .ph-wait{display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--mut)}
 .phdel{position:absolute;top:4px;right:4px;min-width:24px;height:24px;border:0;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;cursor:pointer;padding:0 6px}
 .phdel.sure{background:#c92a2a}
+.phrc{position:absolute;left:4px;bottom:4px;height:22px;border:0;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:11px;cursor:pointer;padding:0 7px}.phrc:disabled{opacity:.5}
 .phup{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.5);color:#fff;font-size:11px;text-align:center;padding:2px 0}
 .mapph{width:100%;height:120px;border:1px dashed var(--line);border-radius:12px;background:#f4f6f9;color:var(--acc);font:inherit;font-size:15px;cursor:pointer;margin:6px 0}
 .it.child .t{font-size:12.5px;font-weight:400;color:#868e96}
@@ -573,9 +574,6 @@ span.ev.kd i{font-style:normal;font-weight:500;padding:0 6px 0 5px;border-left:1
 .ocrfill{background:#fff9db!important;border-color:#fcc419!important}
 .ocrtxt{margin-top:4px}.ocrtxt summary{cursor:pointer;color:#868e96;font-size:12px}.ocrtxt pre{white-space:pre-wrap;font-size:12px;max-height:160px;overflow:auto;background:#fff;border:1px solid var(--line);padding:6px;border-radius:6px}
 .pclip{margin-left:6px;font-size:12px}
-.rcpt{border:1px dashed #a5d8ff;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#f8fbff}
-.rcpt-b{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rcpt-b .btn{padding:5px 10px;font-size:13px}
-.rcpt .pgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rcpt .pgrid:empty{display:none}.rcpt #rcMsg:empty{display:none}
 .pth.new a{outline:2px solid #fcc419}
 .sc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden}
 .sc .lb .lbx{float:right;font-size:12px;color:#adb5bd}
@@ -776,12 +774,12 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 #setTabs{overflow-x:auto}#setTabs .tab{white-space:nowrap}
 @media (max-width:900px){.apicard{padding:12px}.apibig>div{min-width:130px;padding:8px 10px}.apibig b{font-size:17px}.apiuse{gap:6px 16px}}
 .grid.api td{vertical-align:middle}.apierr{color:#b00020}
-.wallets{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:20px}
+.wallets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;margin-bottom:20px}
 .wal{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .wal b{display:block;font-weight:700;margin-bottom:6px}
 .wal .big{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
 .wal dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;margin:8px 0 0}
-.wal dt{color:var(--mut)}.wal dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.wal dt{color:var(--mut)}.wal dt:not(.sub),.wal dd{white-space:nowrap}.wal dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 
 .dlg{position:fixed;inset:0;z-index:50;background:rgba(15,25,40,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .dlg[hidden]{display:none}
@@ -1205,6 +1203,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .fltab .r{text-align:right;font-variant-numeric:tabular-nums}.fltab small{color:var(--mut)}.fltab tr.done td{color:#868e96}
 .fst{display:inline-block;font-size:11.5px;padding:1px 7px;font-weight:700}.fst.ok{background:#e6fcf5;color:#087f5b}.fst.due{background:#fff4e6;color:#d9480f}
 .costrow .cs-dtl{grid-area:d;justify-self:end}.dlgbox .costrow .cs-dtl input{width:auto;padding:3px 4px;font-size:12.5px}
+.cs-dtl,.st-dtl,.cedit .cfdl{white-space:nowrap}
 .cs-dtl,.st-dtl{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}.cs-dtl input,.st-dtl input{font:inherit;font-size:12px;padding:2px 4px;width:auto}
 @media (max-width:600px){.flg{grid-template-columns:1fr}.fltab th:nth-child(3),.fltab td:nth-child(3),.fltab th:nth-child(4),.fltab td:nth-child(4){display:none}}
 .nomb h4{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nomb h4 b{color:#e03131}.nomb h4 small{font-weight:400;color:var(--mut);font-size:12px}
@@ -1690,12 +1689,14 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .dcost .dcadd{display:block;width:100%;margin-top:6px;padding:8px;border:1px dashed #9fd9ef;background:#f5fcff;color:#0094c6;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:center}
 .dcost .dcadd:hover{background:#e3f8fe;border-color:#00b4ec}
 .cedit{border:1px solid #00b4ec;background:#f5fcff;padding:10px;margin:6px 0;display:flex;flex-direction:column;gap:8px}
-.cedit .rcpt{margin:0}
+.rcs:empty,#rcMsg:empty{display:none}.rcs{margin:6px 0}.rcard{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;background:#fff9db;border:1px solid #ffe066;font-size:13px}.rcard .rctx{flex:1;min-width:0;overflow-wrap:anywhere}.rcard small{display:block;color:#c92a2a}.rcard .btn{padding:5px 10px;font-size:12.5px;white-space:nowrap}.rcard .rcx{border:0;background:none;color:#868e96;cursor:pointer;font-size:14px;padding:4px}
+.rcl{display:flex;flex-wrap:wrap;gap:10px;padding:6px 6px 2px 0}.rci{display:inline-flex;flex-direction:column;gap:3px;align-items:center}.rcback{border:1px solid var(--line);background:#fff;color:#495057;font:inherit;font-size:11px;padding:1px 8px;cursor:pointer}
 .cedit .ce1,.cedit .ce2,.cedit .ce3,.cedit .ce4{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .cedit select,.cedit input[type=text]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #cfd5de;background:#fff;min-width:0}
 .cedit #cfCat{flex:0 0 74px;font-size:12.5px;padding-left:8px;padding-right:2px;background-color:#f1f3f5;border-color:#e9ecef;color:#495057}.cedit #cfT{flex:1 1 100%}.cedit #cfA{flex:1 1 90px;text-align:right}.cedit #cfC{flex:0 0 76px}.cedit #cfM{flex:1 1 130px}
 .cedit .cfpaid{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#495057;cursor:pointer}
-.cedit .cfk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#495057;margin-left:auto}.cedit .cfk input{width:130px;text-align:right}
+.cedit .cfk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#495057}.cedit .cfk input{width:130px;text-align:right}
+.cedit .cfdl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#495057;margin-left:auto}.cedit .cfdl input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid #cfd5de;background:#fff}
 .cedit .ce4 .sp{flex:1}.cedit .ce4 .btn{padding:6px 14px}
 .cedit .del{color:#c92a2a;border-color:#f1c4c4}.cedit .del.sure{background:#c92a2a;color:#fff;border-color:#c92a2a}.cedit .del .ic{width:13px;height:13px;margin-right:4px}
 .cedit .err{color:#c92a2a;font-size:12.5px}
@@ -3224,25 +3225,27 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var foot = cs.length > 1
       ? '<div class="dct"><span>합계</span><b>' + esc(money(Math.round(tot), 'KRW')) + '</b>' + (anyU && paidT ? '<small>결제 ' + esc(money(Math.round(paidT), 'KRW')) + '</small>' : '') + '</div>' : '';
     var add = open === -1 ? costEditor(i, null, -1) : (S.snap ? '' : '<button type="button" class="dcadd" data-cost-new="' + esc(i.item_id) + '">+ 비용 추가</button>');
-    return '<div class="dcost" data-cbox="' + esc(i.item_id) + '"><h4>비용</h4>' + rows + foot + add + '</div>';
+    return '<div class="dcost" data-cbox="' + esc(i.item_id) + '"><h4>비용</h4>' + rows + foot + '<div class="rcs" data-rcs="' + esc(i.item_id) + '">' + rcsHtml(i) + '</div>' + add + '</div>';
   }
   function costEditor(i, c, k) {   // 펼친 입력 줄 (아이디는 영수증 읽기 기능이 쓰는 이름 그대로: cfT·cfA·cfC·cfM)
     var cur = c && c.currency || 'KRW';
-    return '<div class="cedit" id="cedit" data-k="' + k + '">' + rcptBox() +
+    return '<div class="cedit" id="cedit" data-k="' + k + '">' + '<div class="meta" id="rcMsg">' + (k < 0 ? '영수증은 「사진」으로 올리면 여기에 채워집니다' : '') + '</div>' +
       '<div class="ce1"><select id="cfCat" aria-label="비용 구분"></select><input type="text" id="cfA" class="amt" inputmode="decimal" placeholder="금액" aria-label="금액"><select id="cfC" class="ccur" aria-label="통화"></select><select id="cfM" aria-label="결제수단"></select></div>' +
       '<div class="ce2"><input type="text" id="cfT" placeholder="내용·비고 (예: 나고야역→사카에, 2명)" aria-label="내용·비고"></div>' +
       '<div class="ce3"><label class="cfpaid"><input type="checkbox" id="cfP"> 결제 완료</label>' +
+      '<label class="cfdl" title="미리 결제했으면 결제한 날 (비우면 일정 날짜 · 여행 전이면 사전결제 · 신용카드 청구일 계산)">결제일 <input type="date" id="cfD"></label>' +
       (c && c.cost_id && cur !== 'KRW' ? '<label class="cfk">원화 청구액 <input type="text" id="cfK" class="amt" inputmode="decimal" placeholder="카드 명세서 금액" value="' + esc(c.krw_billed === '' || c.krw_billed == null ? '' : fmtAmt(c.krw_billed)) + '"></label>' : '') + '</div>' +
       '<div class="ce4">' + (k >= 0 ? '<button type="button" class="btn sub del" id="cfDel">' + ico('trash') + '삭제</button>' : '') +
       '<span class="sp"></span><button type="button" class="btn sub" id="cfCancel">취소</button><button type="button" class="btn" id="cfSave">저장</button></div>' +
       '<div class="err" id="mcErr"></div></div>';
   }
-  function costEdit(id, idx) {
+  function costEdit(id, idx, rs, quiet) {   // rs: 채워 넣을 영수증(att_id), quiet: 화면·커서를 옮기지 않고 펼치기만
     var i = itemById(id); if (!i || snapGuard()) return;
-    CE = { id: String(id), idx: idx };
+    CE = { id: String(id), idx: idx, rs: rs || '' };
     if (String(S.sel) !== String(id)) selectItem(String(id)); else costRedraw(i);
     var bx = document.querySelector('.dcost[data-cbox]'), ed = $('cedit');
-    if (ed) { costWire(i); ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); setTimeout(function () { if ($('cfA')) $('cfA').focus(); }, 50); }
+    if (ed && quiet) { costWire(i); if (!$('mini')) ed.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    else if (ed) { costWire(i); ed.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); setTimeout(function () { if ($('cfA')) $('cfA').focus(); }, 50); }
     else if (bx) bx.scrollIntoView({ block: 'nearest' });
   }
   function costRedraw(i) {
@@ -3268,17 +3271,20 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     $('cfC').disabled = curs.length < 2 && curs[0] === cu;
     $('cfM').innerHTML = opts(mlist, c ? c.method_id || '' : (last.method_id || ''), '결제수단') + cashOpt(tc);
     $('cfP').checked = !!(c && c.paid === 'Y');
-    rcInit(i.item_id);
+    $('cfD').value = c && c.pay_date ? String(c.pay_date).slice(0, 10) : '';
+    if (!c && CE.rs) rsFill(CE.rs);   // 영수증에서 읽은 내용으로 채움
     $('cfCancel').onclick = function () { costClose(i); };
     $('cfSave').onclick = function () {
       var a = unAmt($('cfA').value), t = $('cfT').value.trim();
       if (a === '') { $('mcErr').textContent = '금액을 넣으세요.'; $('cfA').focus(); return; }
-      var n = { title: t || $('cfCat').value, amount: Number(a), currency: $('cfC').value, method_id: $('cfM').value, category: $('cfCat').value, paid: $('cfP').checked ? 'Y' : '' };
+      var n = { title: t || $('cfCat').value, amount: Number(a), currency: $('cfC').value, method_id: $('cfM').value, category: $('cfCat').value, paid: $('cfP').checked ? 'Y' : '', pay_date: $('cfD').value };
       var list = all.map(function (x) { var o = {}; for (var q in x) o[q] = x[q]; return o; });
       if (c) { n.cost_id = c.cost_id; n.krw_billed = c.krw_billed; list[k] = n; } else list.push(n);
       var kb = $('cfK') ? unAmt($('cfK').value) : null;
+      var rsv = !c && CE.rs ? { att: CE.rs, o: rsAll()[CE.rs], memo: [n.title, money(n.amount, n.currency)].join(' ') } : null;
+      if (rsv) rsDel(rsv.att);
       costSaveList(i, list, c ? '비용을 고쳤습니다' : '비용을 저장했습니다',
-        c && kb !== null && String(kb) !== String(c.krw_billed === null || c.krw_billed === undefined ? '' : c.krw_billed) && n.amount === Number(c.amount) && n.currency === c.currency ? { id: c.cost_id, v: kb } : null);
+        c && kb !== null && String(kb) !== String(c.krw_billed === null || c.krw_billed === undefined ? '' : c.krw_billed) && n.amount === Number(c.amount) && n.currency === c.currency ? { id: c.cost_id, v: kb } : null, rsv);
     };
     if ($('cfDel')) $('cfDel').onclick = function () {
       var d = $('cfDel');
@@ -3288,22 +3294,22 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     };
     $('cedit').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); $('cfSave').click(); } if (e.key === 'Escape') costClose(i); });
   }
-  function costSaveList(i, list, msg, krw) {   // 화면 먼저 반영, 서버는 뒤에서 (예전 비용 창과 같은 방식)
+  function costSaveList(i, list, msg, krw, rsv) {   // 화면 먼저 반영, 서버는 뒤에서 (예전 비용 창과 같은 방식)
     var trip = S.trip, iid = String(i.item_id);
-    var pendLast = list[list.length - 1];
     S.data.costs = (S.data.costs || []).filter(function (c) { return String(c.item_id) !== iid; })
       .concat(list.map(function (c, k) { var o = {}; for (var x in c) o[x] = c[x]; o.item_id = iid; o.trip_id = trip; o.cost_id = c.cost_id || (iid + '_c' + k); return o; }));
     CE = { id: '', idx: null };
     applyPlan(S.data, iid); SAVING++; savingMark();
     call('savePlanItemLoad', { item_id: i.item_id, trip_id: trip }, list.map(function (c) {
-      return { cost_id: /_c\d+$/.test(c.cost_id || '') ? '' : (c.cost_id || ''), title: c.title, amount: Number(c.amount), currency: c.currency, method_id: c.method_id || '', category: c.category || '', paid: c.paid === 'Y' ? 'Y' : '' };
+      return { cost_id: /_c\d+$/.test(c.cost_id || '') ? '' : (c.cost_id || ''), title: c.title, amount: Number(c.amount), currency: c.currency, method_id: c.method_id || '', category: c.category || '', paid: c.paid === 'Y' ? 'Y' : '', pay_date: c.pay_date == null ? undefined : c.pay_date };
     })).then(function (r) {
       var after = krw ? call('setKrwBilled', 'costs', krw.id, krw.v === '' ? '' : Number(krw.v)).then(function () { return call('getTripPlan', trip); }) : Promise.resolve(r.plan);
       return after.then(function (plan) {
-        SAVING--; savingMark(); toast(msg); ST.stale = true; rcUploadPend(iid, pendLast);
+        SAVING--; savingMark(); toast(msg); ST.stale = true;
+        if (rsv) call('setAttKind', rsv.att, '영수증', rsv.memo).catch(function () {});   // 영수증 설명에 비용 내용
         if (S.trip === trip) applyPlan(plan, S.sel); else S.plans[trip] = plan;
       });
-    }).catch(function (e) { SAVING--; savingMark(); toast('저장 실패: ' + (e.message || e) + ' · 원래대로 되돌립니다'); if (S.trip === trip) reloadPlan(S.sel); });
+    }).catch(function (e) { SAVING--; savingMark(); if (rsv && rsv.o) rsPut(rsv.att, rsv.o); toast('저장 실패: ' + (e.message || e) + ' · 원래대로 되돌립니다'); if (S.trip === trip) reloadPlan(S.sel); });
   }
   document.addEventListener('click', function (e) {
     var dx = e.target.closest && e.target.closest('[data-cost-delrow]');
@@ -4076,7 +4082,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       return '<div class="ph">' + (x.thumb ? '<a href="#" data-lb-item="' + esc(id) + '" data-lb-i="' + k + '"><img src="' + x.thumb + '" alt="사진 ' + esc(x.taken_at || '') + '" loading="lazy"></a>'
           : '<div class="ph-wait">' + (x.pending ? '올리는 중…' : '미리보기 없음') + '</div>') +
         (x.pending ? '<div class="phup">올리는 중…</div>' : '') +
-        (x.att_id ? '<button type="button" class="phdel" data-photo-del="' + esc(x.att_id) + '" aria-label="사진 삭제">✕</button>' : '') + '</div>';
+        (x.att_id ? '<button type="button" class="phdel" data-photo-del="' + esc(x.att_id) + '" aria-label="사진 삭제">✕</button>' : '') +
+        (x.att_id && !STK[id] && !S.snap ? '<button type="button" class="phrc" data-ph-rc="' + esc(x.att_id) + '" data-item="' + esc(id) + '" title="영수증이면 비용으로 보내기">영수증</button>' : '') + '</div>';
     }).join('');
   }
   /* 목록의 📷 에 마우스를 올리면 사진 미리보기 (PC) */
@@ -4270,7 +4277,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         var gap = function (i) { var m = mins(i); return m == null || m0 == null ? 9999 : Math.abs(m - m0); };
         var list = (S.data.items || []).filter(function (i) { return String(i.item_id) !== String(id); })
           .sort(function (x, y) { return grp(x) - grp(y) || gap(x) - gap(y) || sim(y) - sim(x) || String(x.date + x.time).localeCompare(String(y.date + y.time)); });
-        var cnt = (S.data.photoCnt || {})[id] || '';
+        var cnt = ((S.data.photoCnt || {})[id] || 0) + ((S.data.rcptCnt || {})[id] || 0) || '';
         var opt = list.map(function (i) { return '<option value="' + esc(i.item_id) + '">' + esc(String(i.date || '').slice(5).replace('-', '/') + ' ' + (i.time || '') + ' · ' + nm(i) + (i.src === 'notion' ? ' (노션)' : '')) + '</option>'; }).join('');
         var m = miniOpen('사진이 있는 일정 삭제',
           '<p class="meta" style="margin:0 0 10px">이 일정에 사진' + (cnt ? ' ' + cnt + '장' : '') + '이 있습니다. 사진을 어떻게 할까요?</p>' +
@@ -4293,36 +4300,107 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     });
   }
   /* 비용 창 (폰에 맞게 세로): 위 입력칸 → 저장하면 바로 시트에, 아래 목록에서 ✎ 수정 · 🗑 삭제 */
-  /* ---------- 비용 영수증: 붙여넣기(Ctrl+V) · 이미지 선택 · 촬영/앨범 → 글자 읽어 금액·내용·결제수단 채우기, 비용 저장할 때 같이 올림 ---------- */
-  var RC = { item: '', pend: [], list: [] };
-  function rcptBox() {
-    var btn = isPhone()
-      ? '<label class="btn sub">' + ico('camera') + '촬영<input type="file" accept="image/*" capture="environment" hidden data-rcpt data-cam="1"></label>' +
-        '<label class="btn sub">🖼 앨범<input type="file" accept="image/*" hidden data-rcpt></label>'
-      : '<label class="btn sub">🧾 영수증<input type="file" accept="image/*" hidden data-rcpt></label>';
-    return '<div class="rcpt"><div class="rcpt-b">' + btn + '<span class="meta">' + (isPhone() ? '영수증을 찍으면' : '또는 Ctrl+V ·') + ' 금액을 읽어 채웁니다</span></div>' +
-      '<div class="pgrid" id="rcGrid"></div><div class="meta" id="rcMsg"></div></div>';
+  /* ---------- 영수증: 사진은 「사진」 한 곳에서만 올림 → 뒤에서 한 장씩 글자를 읽어 영수증이면 비용 칸으로 옮기고, 읽은 내용을 채워 확인 후 저장
+   *  RCL: 일정 → 영수증 목록 / rsAll: 아직 비용에 넣지 않은 영수증 내용(기기에 보관, 앱을 껐다 켜도 남음) / RSQ: 읽을 차례를 기다리는 사진 */
+  var RCL = {}, RCLP = {}, RSQ = [], RSBUSY = false;
+  function rsAll() { return lsGet('myTrip.rs') || {}; }
+  function rsPut(att, o) { var m = rsAll(), k = Object.keys(m); if (k.length >= 60) delete m[k[0]]; m[att] = o; lsSet('myTrip.rs', m); }
+  function rsDel(att) { var m = rsAll(); delete m[att]; lsSet('myTrip.rs', m); }
+  function rcLang() { var tc = tripCurs(); return tc && tc.indexOf('JPY') >= 0 ? 'ja' : 'ko'; }   // 일본 여행이면 일본어로 인식
+  function planOf(trip) { return S.trip === trip ? S.data : S.plans[trip]; }
+  function rcCount(trip, id, ph, rc) {   // 사진 수·영수증 수 고치기
+    var d = planOf(trip); if (!d) return;
+    d.photoCnt = d.photoCnt || {}; d.rcptCnt = d.rcptCnt || {};
+    d.photoCnt[id] = Math.max(0, (d.photoCnt[id] || 0) + ph); d.rcptCnt[id] = Math.max(0, (d.rcptCnt[id] || 0) + rc);
   }
-  function rcInit(itemId) {
-    RC = { item: String(itemId), pend: [], list: [] };
-    call('getAtts', itemId, '영수증').then(function (l) { if (RC.item !== String(itemId)) return; RC.list = l || []; rcDraw(); }).catch(function () {});
+  function rcsHtml(i) {
+    var id = String(i.item_id), all = rsAll(), h = '';
+    Object.keys(all).forEach(function (att) {
+      var o = all[att]; if (o.item !== id || (CE.id === id && CE.rs === att)) return;
+      var dup = o.amount && costsOf(i).some(function (c) { return Number(c.amount) === Number(o.amount) && (c.currency || 'KRW') === (o.currency || 'KRW'); });
+      h += '<div class="rcard"><span class="rctx">🧾 <b>' + esc(o.store || '영수증') + '</b> ' + (o.amount ? esc(money(o.amount, o.currency || 'KRW')) : '금액을 읽지 못했습니다') +
+        (dup ? '<small>같은 금액의 비용이 이미 있습니다</small>' : '') + '</span>' +
+        '<button type="button" class="btn sub" data-rs-go="' + esc(att) + '">비용에 넣기</button><button type="button" class="rcx" data-rs-x="' + esc(att) + '" title="비용에 넣지 않기" aria-label="비용에 넣지 않기">✕</button></div>';
+    });
+    if ((RCL[id] || []).length) h += '<div class="rcl">' + RCL[id].map(function (a) {
+      return '<span class="rci"><span class="pth"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" style="background-image:url(\'' + esc(a.thumb) + '\')" title="' + esc(a.memo || '영수증') + '"></a>' +
+        (S.snap ? '' : '<button type="button" data-rc-del="' + esc(a.att_id) + '" title="삭제 (두 번 누르기)" aria-label="영수증 삭제">✕</button>') + '</span>' +
+        (S.snap ? '' : '<button type="button" class="rcback" data-rc-ph="' + esc(a.att_id) + '" title="영수증이 아니면 사진으로 되돌리기">사진으로</button>') + '</span>';
+    }).join('') + '</div>';
+    var w = RSQ.filter(function (q) { return q.id === id; }).length;
+    if (w) h += '<div class="meta">영수증인지 확인하는 중… (' + w + '장)</div>';
+    return h;
   }
-  function rcDraw() {
-    var g = $('rcGrid'); if (!g) return;
-    g.innerHTML = RC.list.map(function (a) {
-      return '<span class="pth"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" style="background-image:url(\'' + esc(a.thumb) + '\')" title="' + esc(a.memo || '영수증') + '"></a>' +
-        '<button type="button" data-rc-del="' + esc(a.att_id) + '" title="삭제 (두 번 누르기)">✕</button></span>';
-    }).join('') + RC.pend.map(function (x, n) {
-      return '<span class="pth new"><a style="background-image:url(\'' + esc(x.thumb) + '\')" title="저장하면 올라갑니다"></a><button type="button" data-rc-pend="' + n + '" title="빼기">✕</button></span>';
-    }).join('');
+  function rcsDraw(id) {
+    var b = document.querySelector('[data-rcs="' + id + '"]'), i = b && itemById(id);
+    if (i) b.innerHTML = rcsHtml(i);
   }
-  function rcAdd(files) {
-    files = (files || []).filter(function (f) { return f && /^image\//.test(f.type || 'image/'); }).slice(0, 1);   // 한 번에 한 장
-    if (!files.length) return;
-    var f = files[0];
-    Promise.all([shrink(f, 2400, 0.88), shrink(f, 1000, 0.75, 420)]).then(function (r) {
-      RC.pend.push({ web: r[0], thumb: r[1], name: f.name }); rcDraw(); rcRead(r[0]);
-    }).catch(function (e) { toast(e.message || e); });
+  function loadRcpts(id) {
+    var n = (S.data.rcptCnt || {})[id] || 0;
+    if (!n || RCLP[id] || (RCL[id] && RCL[id].length === n)) return;
+    RCLP[id] = 1;
+    call('getAtts', id, '영수증').then(function (l) { RCL[id] = l || []; rcsDraw(id); }).catch(function () {}).then(function () { delete RCLP[id]; });
+  }
+  function rsQueue(trip, id, att, file) {
+    RSQ.push({ trip: trip, id: String(id), att: String(att), file: file, lang: rcLang() }); rcsDraw(id); rsRun();
+  }
+  function rsRun() {
+    if (RSBUSY || !RSQ.length) return;
+    RSBUSY = true;
+    var q = RSQ[0], stop = '';
+    var here = function () { return (PH[q.id] || []).some(function (x) { return String(x.att_id) === q.att; }); };   // 읽는 사이 지웠거나 옮긴 사진은 건너뜀
+    (here() ? shrink(q.file, 2400, 0.88).then(function (web) { return call('readReceipt', web, q.lang); }).then(function (r) {
+      if (r && r.err) { stop = r.err; return; }
+      if (r && r.receipt && r.amount && here()) return toReceipt(q.trip, q.id, q.att, r);
+    }) : Promise.resolve()).catch(function (e) { stop = String(e && e.message || e); }).then(function () {
+      RSQ.shift(); RSBUSY = false;
+      if (stop) { var left = RSQ; RSQ = []; toast('사진은 올렸지만 영수증인지 확인하지 못했습니다: ' + stop); left.forEach(function (x) { rcsDraw(x.id); }); }   // 뒤의 사진도 같은 이유로 실패하므로 멈춤
+      rcsDraw(q.id); rsRun();
+    });
+  }
+  /* 사진 → 영수증: 비용 칸으로 옮기고, 그 일정을 보고 있으면 입력 줄을 채워서 펼침 (저장은 직접) */
+  function toReceipt(trip, id, att, r) {
+    return call('setAttKind', att, '영수증').then(function () {
+      var x = (PH[id] || []).filter(function (p) { return String(p.att_id) === String(att); })[0];
+      PH[id] = (PH[id] || []).filter(function (p) { return p !== x; }); phSave(id);
+      var d = planOf(trip), had = d && d.rcptCnt && d.rcptCnt[id];
+      if (x && (RCL[id] || !had)) RCL[id] = (RCL[id] || []).concat([x]);
+      rcCount(trip, id, -1, 1);
+      rsPut(att, { item: String(id), trip: trip, amount: r.amount || '', currency: r.currency || '', store: r.store || '', last4: r.last4 || '', hints: r.hints || [], cash: !!r.cash });
+      refreshPhotos(id); if (LB.open && LB.id === String(id)) lbDraw();
+      var i = S.trip === trip && S.data ? itemById(id) : null; if (!i) { toast('영수증을 비용으로 옮겼습니다'); return; }
+      if (S.view === 'trip') renderList();
+      var dup = r.amount && costsOf(i).some(function (c) { return Number(c.amount) === Number(r.amount) && (c.currency || 'KRW') === (r.currency || 'KRW'); });
+      var see = S.view === 'trip' && S.sel === String(id);
+      if (!see) toast('「' + (i.title || (resolvePlace(i) || {}).name || '일정') + '」의 영수증을 비용으로 옮겼습니다 · 열어서 확인 후 저장하세요');
+      else toast('영수증을 비용으로 옮겼습니다 · 확인 후 저장하세요');
+      if (see && !dup && r.amount && CE.idx == null && $('dlg').hidden && !S.snap) return ensureST().then(function () { if (S.sel === String(id) && CE.idx == null) costEdit(id, -1, String(att), true); });
+      rcsDraw(id);
+    });
+  }
+  function toPhoto(id, att) {   // 영수증 → 사진으로 되돌리기
+    var trip = S.trip;
+    return call('setAttKind', att, '사진', '').then(function () {
+      var x = (RCL[id] || []).filter(function (p) { return String(p.att_id) === String(att); })[0];
+      RCL[id] = (RCL[id] || []).filter(function (p) { return p !== x; });
+      if (x && PH[id]) { x.memo = ''; PH[id] = PH[id].concat([x]).sort(function (p, q) { return String(p.taken_at || '').localeCompare(String(q.taken_at || '')); }); phSave(id); }
+      rcCount(trip, id, 1, -1); rcGone(id, att); refreshPhotos(id); if (S.view === 'trip' && S.trip === trip) renderList();
+      toast('사진으로 되돌렸습니다');
+    });
+  }
+  function rcGone(id, att) {   // 영수증이 없어졌으면 그 내용으로 채우던 입력 줄도 닫음
+    rsDel(att);
+    var i = S.data && itemById(id);
+    if (i && CE.id === String(id) && CE.rs === String(att)) costClose(i); else rcsDraw(id);
+  }
+  function rsFill(att) {
+    var r = rsAll()[att], m = $('rcMsg'); if (!r) return;
+    var n = 0, mark = function (el) { el.classList.add('ocrfill'); n++; }, has = function (el, v) { return Array.prototype.some.call(el.options, function (o) { return o.value === v; }); };
+    if (r.currency && !$('cfC').disabled && has($('cfC'), r.currency)) { $('cfC').value = r.currency; mark($('cfC')); }
+    if (r.amount) { $('cfA').value = fmtAmt(r.amount); mark($('cfA')); }
+    if (r.store) { $('cfT').value = r.store; mark($('cfT')); }
+    var mid = rcMethod(r); if (mid && has($('cfM'), mid)) { $('cfM').value = mid; mark($('cfM')); } else $('cfM').value = '';   // 못 찾으면 비워 둠 (앞 비용의 결제수단이 잘못 따라오지 않게)
+    if (m) m.textContent = r.amount ? '🧾 영수증 내용으로 노란 칸을 채웠습니다 · 확인 후 저장하세요' : '🧾 영수증에서 금액을 찾지 못했습니다 · 직접 넣어 주세요';
   }
   function rcMethod(r, curArg) {   // 영수증의 끝 4자리 → 카드사 이름 → 현금 순으로 결제수단 찾기
     var tc = tripCurs(), ms = (ST.data.methods || []).filter(function (m) { return m.active !== 'N' && methodFits(m, tc); });
@@ -4337,137 +4415,38 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     }
     return hit ? String(hit.method_id) : '';
   }
-  function rcRead(web) {
-    var msg = $('rcMsg'); if (msg) msg.textContent = '영수증 읽는 중…';
-    var tc = tripCurs(), lang = (tc && tc.indexOf('JPY') >= 0) || ($('cfC') && $('cfC').value === 'JPY') ? 'ja' : 'ko';   // 일본 여행이면 일본어로 인식
-    call('readReceipt', web, lang).then(function (r) {
-      var m = $('rcMsg'); if (!m) return;
-      if (r.err) { m.textContent = '자동 읽기 안 됨: ' + r.err; return; }
-      var n = 0, mark = function (el) { el.classList.add('ocrfill'); n++; };
-      if (r.currency && $('cfC') && Array.prototype.some.call($('cfC').options, function (o) { return o.value === r.currency; }) && !$('cfC').disabled) { $('cfC').value = r.currency; mark($('cfC')); }
-      if (r.amount && $('cfA')) { $('cfA').value = fmtAmt(r.amount); mark($('cfA')); }
-      if (r.store && $('cfT') && !$('cfT').value.trim()) { $('cfT').value = r.store; mark($('cfT')); }
-      var mid = rcMethod(r);
-      if (mid && $('cfM') && Array.prototype.some.call($('cfM').options, function (o) { return o.value === mid; })) { $('cfM').value = mid; mark($('cfM')); }
-      m.innerHTML = esc(n ? '영수증 내용으로 노란 칸을 채웠습니다 · 확인 후 저장하세요' : '영수증에서 금액을 찾지 못했습니다 · 직접 넣어 주세요') +
-        (r.text ? '<details class="ocrtxt"><summary>읽은 글자 보기</summary><pre>' + esc(r.text) + '</pre></details>' : '');
-    }).catch(function (e) { var m = $('rcMsg'); if (m) m.textContent = '자동 읽기 실패: ' + (e.message || e); });
-  }
-  function rcUploadPend(itemId, c) {
-    if (!RC.pend.length || RC.item !== String(itemId)) return;
-    var pend = RC.pend.slice(); RC.pend = []; rcDraw();
-    var memo = c ? [c.title, c.amount !== '' && c.amount != null ? money(c.amount, c.currency || 'KRW') : ''].filter(Boolean).join(' ') : '';
-    pend.reduce(function (pr, x) {
-      return pr.then(function () {
-        return call('uploadPhoto', { trip_id: S.trip, item_id: itemId, web: x.web, thumb: x.thumb, name: x.name || 'receipt.jpg', taken_at: stamp(Date.now()), kind: '영수증', memo: memo })
-          .then(function (u) { RC.list.push({ att_id: u.att_id, url: u.url, thumb: x.thumb, memo: memo }); rcDraw(); });
-      });
-    }, Promise.resolve()).then(function () { toast('영수증을 저장했습니다'); }).catch(function (e) { toast('영수증 올리기 실패: ' + (e.message || e)); });
-  }
+  // 캡처 붙여넣기(Ctrl+V): 일정 상세를 보고 있으면 그 일정의 사진으로
   document.addEventListener('paste', function (e) {
-    if (!$('rcGrid') || !$('dlg').hidden || !e.clipboardData) return;
+    var inp = $('phIn'); if (!inp || !inp.parentNode.getClientRects().length || S.view !== 'trip' || !S.sel || !$('dlg').hidden || !e.clipboardData) return;
+    if ($('mini') && !$('phgrid')) return;   // 다른 작은 창이 열려 있으면 그대로
     var fs = Array.prototype.map.call(e.clipboardData.items || [], function (it) { return it.kind === 'file' && /^image\//.test(it.type) ? it.getAsFile() : null; }).filter(Boolean);
     if (!fs.length) return;
-    e.preventDefault(); rcAdd(fs);
-  });
-  document.addEventListener('change', function (e) {
-    var inp = e.target.closest && e.target.closest('[data-rcpt]'); if (!inp) return;
-    var files = Array.prototype.slice.call(inp.files || []); inp.value = '';
-    if (inp.dataset.cam) files.forEach(saveToDevice);
-    rcAdd(files);
+    var typing = e.target && e.target.closest && e.target.closest('input,textarea');
+    if (typing && Array.prototype.indexOf.call(e.clipboardData.types || [], 'text/plain') >= 0) return;   // 글자도 함께 복사했으면 입력 칸에 글자로
+    e.preventDefault(); if (snapGuard()) return;
+    uploadPhotos(String(S.sel), fs);
   });
   document.addEventListener('click', function (e) {
-    var pp = e.target.closest && e.target.closest('[data-rc-pend]');
-    if (pp) { e.preventDefault(); e.stopPropagation(); RC.pend.splice(Number(pp.dataset.rcPend), 1); rcDraw(); return; }
-    var d = e.target.closest && e.target.closest('[data-rc-del]'); if (!d) return;
-    e.preventDefault(); e.stopPropagation();
-    if (!d.classList.contains('sure')) { d.classList.add('sure'); toast('한 번 더 누르면 영수증을 삭제합니다'); return; }
-    var aid = d.dataset.rcDel;
-    call('deletePhoto', aid).then(function () { RC.list = RC.list.filter(function (a) { return String(a.att_id) !== String(aid); }); rcDraw(); toast('영수증을 지웠습니다'); })
-      .catch(function (x) { toast('삭제 실패: ' + (x.message || x)); });
-  }, true);
-  /* ---------- 일정 수정창의 비용: 영수증 붙여넣기 → 빈 비용 줄(없으면 새 줄)에 채움, 일정 저장할 때 올림 ---------- */
-  var FRC = { item: '', pend: [], list: [] };
-  function frcBox() {
-    var btn = isPhone()
-      ? '<label class="btn sub">' + ico('camera') + '촬영<input type="file" accept="image/*" capture="environment" hidden data-frc data-cam="1"></label>' +
-        '<label class="btn sub">🖼 앨범<input type="file" accept="image/*" hidden data-frc></label>'
-      : '<label class="btn sub">🧾 영수증<input type="file" accept="image/*" hidden data-frc></label>';
-    return '<div class="rcpt"><div class="rcpt-b">' + btn + '<span class="meta">' + (isPhone() ? '영수증을 찍으면' : '또는 이 창에서 Ctrl+V ·') + ' 비용 줄을 채웁니다</span></div>' +
-      '<div class="pgrid" id="frcGrid"></div><div class="meta" id="frcMsg"></div></div>';
-  }
-  function frcInit(itemId) {
-    FRC = { item: itemId, pend: [], list: [] };
-    if (itemId) call('getAtts', itemId, '영수증').then(function (l) { if (FRC.item !== itemId) return; FRC.list = l || []; frcDraw(); }).catch(function () {});
-  }
-  function frcDraw() {
-    var g = $('frcGrid'); if (!g) return;
-    g.innerHTML = FRC.list.map(function (a) {
-      return '<span class="pth"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" style="background-image:url(\'' + esc(a.thumb) + '\')" title="' + esc(a.memo || '영수증') + '"></a>' +
-        '<button type="button" data-frc-del="' + esc(a.att_id) + '" title="삭제 (두 번 누르기)">✕</button></span>';
-    }).join('') + FRC.pend.map(function (x, n) {
-      return '<span class="pth new"><a style="background-image:url(\'' + esc(x.thumb) + '\')" title="저장하면 올라갑니다"></a><button type="button" data-frc-pend="' + n + '" title="빼기">✕</button></span>';
-    }).join('');
-  }
-  function frcAdd(files) {
-    var f = (files || []).filter(function (x) { return x && /^image\//.test(x.type || 'image/'); })[0]; if (!f) return;
-    Promise.all([shrink(f, 2400, 0.88), shrink(f, 1000, 0.75, 420)]).then(function (r) {
-      FRC.pend.push({ web: r[0], thumb: r[1], name: f.name }); frcDraw(); frcRead(r[0]);
-    }).catch(function (e) { toast(e.message || e); });
-  }
-  function frcRow() {   // 금액이 빈 비용 줄, 없으면 새 줄
-    var form = $('dlgForm'), rows = form.querySelectorAll('.costrow');
-    var empty = Array.prototype.filter.call(rows, function (r) { return !unAmt(r.querySelector('.cs-a').value); })[0];
-    if (empty) return empty;
-    var add = form.querySelector('[data-cost-add]'); if (add) add.click();
-    rows = form.querySelectorAll('.costrow'); return rows[rows.length - 1];
-  }
-  function frcRead(web) {
-    var msg = $('frcMsg'); if (msg) msg.textContent = '영수증 읽는 중…';
-    var tc = tripCurs(), lang = tc && tc.indexOf('JPY') >= 0 ? 'ja' : 'ko';
-    call('readReceipt', web, lang).then(function (r) {
-      var m = $('frcMsg'); if (!m) return;
-      if (r.err) { m.textContent = '자동 읽기 안 됨: ' + r.err; return; }
-      var row = frcRow(); if (!row) return;
-      var n = 0, mark = function (el) { el.classList.add('ocrfill'); n++; };
-      var C = row.querySelector('.cs-c'), A = row.querySelector('.cs-a'), T = row.querySelector('.cs-t'), M = row.querySelector('.cs-m');
-      if (r.currency && C && !C.disabled && Array.prototype.some.call(C.options, function (o) { return o.value === r.currency; })) { C.value = r.currency; mark(C); }
-      if (r.amount && A) { A.value = fmtAmt(r.amount); mark(A); }
-      if (r.store && T && !T.value.trim()) { T.value = r.store; mark(T); }
-      var mid = rcMethod(r, C ? C.value : 'KRW');
-      if (mid && M && Array.prototype.some.call(M.options, function (o) { return o.value === mid; })) { M.value = mid; mark(M); }
-      m.innerHTML = esc(n ? '영수증 내용으로 노란 칸을 채웠습니다 · 확인 후 저장하세요' : '영수증에서 금액을 찾지 못했습니다 · 직접 넣어 주세요') +
-        (r.text ? '<details class="ocrtxt"><summary>읽은 글자 보기</summary><pre>' + esc(r.text) + '</pre></details>' : '');
-    }).catch(function (e) { var m = $('frcMsg'); if (m) m.textContent = '자동 읽기 실패: ' + (e.message || e); });
-  }
-  function frcUpload(itemId) {
-    if (!FRC.pend.length || !itemId) return;
-    var pend = FRC.pend.slice(); FRC.pend = [];
-    pend.reduce(function (pr, x) {
-      return pr.then(function () { return call('uploadPhoto', { trip_id: S.trip, item_id: itemId, web: x.web, thumb: x.thumb, name: x.name || 'receipt.jpg', taken_at: stamp(Date.now()), kind: '영수증' }); });
-    }, Promise.resolve()).then(function () { toast('영수증을 저장했습니다'); }).catch(function (e) { toast('영수증 올리기 실패: ' + (e.message || e)); });
-  }
-  document.addEventListener('paste', function (e) {
-    if ($('dlg').hidden || $('dlgForm').dataset.tab !== 'plan_items' || !$('frcGrid') || !e.clipboardData) return;
-    var fs = Array.prototype.map.call(e.clipboardData.items || [], function (it) { return it.kind === 'file' && /^image\//.test(it.type) ? it.getAsFile() : null; }).filter(Boolean);
-    if (!fs.length) return;
-    e.preventDefault(); frcAdd(fs);
-  });
-  document.addEventListener('change', function (e) {
-    var inp = e.target.closest && e.target.closest('[data-frc]'); if (!inp) return;
-    var files = Array.prototype.slice.call(inp.files || []); inp.value = '';
-    if (inp.dataset.cam) files.forEach(saveToDevice);
-    frcAdd(files);
-  });
-  document.addEventListener('click', function (e) {
-    var pp = e.target.closest && e.target.closest('[data-frc-pend]');
-    if (pp) { e.preventDefault(); e.stopPropagation(); FRC.pend.splice(Number(pp.dataset.frcPend), 1); frcDraw(); return; }
-    var d = e.target.closest && e.target.closest('[data-frc-del]'); if (!d) return;
-    e.preventDefault(); e.stopPropagation();
-    if (!d.classList.contains('sure')) { d.classList.add('sure'); toast('한 번 더 누르면 영수증을 삭제합니다'); return; }
-    var aid = d.dataset.frcDel;
-    call('deletePhoto', aid).then(function () { FRC.list = FRC.list.filter(function (a) { return String(a.att_id) !== String(aid); }); frcDraw(); toast('영수증을 지웠습니다'); })
-      .catch(function (x) { toast('삭제 실패: ' + (x.message || x)); });
+    var q = function (s) { return e.target.closest && e.target.closest(s); };
+    var go = q('[data-rs-go]'), x = q('[data-rs-x]'), del = q('[data-rc-del]'), ph = q('[data-rc-ph]'), rc = q('[data-ph-rc]');
+    if (!go && !x && !del && !ph && !rc) return;
+    e.preventDefault(); e.stopPropagation(); if (snapGuard()) return;
+    var id = rc ? rc.dataset.item : q('[data-rcs]').dataset.rcs, trip = S.trip;
+    var bad = function (b, w) { return function (y) { b.disabled = false; toast(w + ' 실패: ' + (y.message || y)); }; };
+    if (go) { ensureST().then(function () { costEdit(id, -1, go.dataset.rsGo); }); return; }
+    if (x) { rsDel(x.dataset.rsX); rcsDraw(id); toast('비용에 넣지 않습니다 (영수증 사진은 그대로)'); return; }
+    if (ph) { ph.disabled = true; toPhoto(id, ph.dataset.rcPh).catch(bad(ph, '바꾸기')); return; }
+    if (rc) {   // 영수증인데 사진으로 남은 것: 직접 비용으로 보내기
+      rc.disabled = true; toast('영수증 읽는 중…');
+      call('readAttReceipt', rc.dataset.phRc, rcLang()).catch(function () { return {}; }).then(function (r) { return toReceipt(trip, id, rc.dataset.phRc, r && !r.err ? r : {}); }).catch(bad(rc, '옮기기'));
+      return;
+    }
+    if (!del.classList.contains('sure')) { del.classList.add('sure'); toast('한 번 더 누르면 영수증을 삭제합니다'); return; }
+    var aid = del.dataset.rcDel; del.disabled = true;
+    call('deletePhoto', aid).then(function () {
+      RCL[id] = (RCL[id] || []).filter(function (a) { return String(a.att_id) !== String(aid); });
+      rcCount(trip, id, 0, -1); rcGone(id, aid); toast('영수증을 지웠습니다');
+    }).catch(bad(del, '삭제'));
   }, true);
   /* ---------- 앱 안 카메라 (앱판·폰) ----------
    *  폰 카메라 앱으로 넘어가면 메모리가 부족할 때 폰이 myTrip 을 꺼 버려서 찍은 사진이 사라짐 →
@@ -4541,7 +4520,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       ? '<div class="phbtns"><label class="btn">' + ico('camera') + '촬영<input type="file" accept="image/*" capture="environment" hidden data-photo-item="' + esc(id) + '" data-cam="1"></label>' +
         '<label class="btn sub">🖼 앨범<input type="file" accept="image/*" multiple hidden data-photo-item="' + esc(id) + '"></label></div>' +
         '<div class="meta phnote">촬영한 사진은 폰의 「다운로드」 폴더에도 원본을 저장합니다 (갤러리 Download 앨범). 저장되지 않으면 카메라 앱으로 찍은 뒤 「앨범」으로 올리세요.</div>'
-      : '<label class="btn phadd">' + ico('camera') + '사진 추가<input type="file" accept="image/*" multiple hidden data-photo-item="' + esc(id) + '"></label>';
+      : '<label class="btn phadd">' + ico('camera') + '사진 추가<input type="file" accept="image/*" multiple hidden data-photo-item="' + esc(id) + '"></label><div class="meta">캡처한 그림은 Ctrl+V 로 바로 올릴 수 있습니다 · 영수증은 비용으로 옮겨집니다</div>';
     miniOpen('사진 · ' + (i.title || (resolvePlace(i) || {}).name || ''),
       pick + '<div class="phgrid" id="phgrid">' + (has ? photoGrid(id) : '<div class="meta">아직 사진이 없습니다.</div>') + '</div>');
     loadPhotos(id);
@@ -4584,7 +4563,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function uploadPhotos(id, files) {
     var it = S.data ? itemById(id) : null, stTrip = STK[id]; if ((!it && !stTrip) || !files.length) return;   // 일정 사진 또는 숙박지 사진
     PH[id] = PH[id] || [];
-    var n = files.length, done = 0;
+    var n = files.length, done = 0, trip0 = S.trip;
     var next = function (k) {
       if (k >= n) { if (done) toast('사진 ' + done + '장을 올렸습니다'); return; }
       var f = files[k], slot = { pending: true, taken_at: stamp(f.lastModified || Date.now()) };
@@ -4593,12 +4572,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       Promise.all([shrink(f, 1600, 0.82, 0, true), shrink(f, 1000, 0.75, 420)]).then(function (r) {
         slot.thumb = r[1];
         refreshPhotos(id);
-        return call('uploadPhoto', { trip_id: stTrip || S.trip, item_id: id, web: r[0], thumb: r[1], name: f.name, taken_at: slot.taken_at });
+        return call('uploadPhoto', { trip_id: stTrip || trip0, item_id: id, web: r[0], thumb: r[1], name: f.name, taken_at: slot.taken_at });
       }).then(function (r) {
         slot.att_id = r.att_id; slot.url = r.url; slot.pending = false; done++;
-        if (S.data && (!stTrip || stTrip === String(S.trip))) { S.data.photoCnt = S.data.photoCnt || {}; S.data.photoCnt[id] = (S.data.photoCnt[id] || 0) + 1; }
+        if (S.data && (stTrip ? stTrip === String(S.trip) : trip0 === S.trip)) { S.data.photoCnt = S.data.photoCnt || {}; S.data.photoCnt[id] = (S.data.photoCnt[id] || 0) + 1; }
         delete PH[id].stale; phSave(id);
-        refreshPhotos(id); if (it) renderList();
+        refreshPhotos(id); if (it) { renderList(); rsQueue(trip0, id, r.att_id, f); }   // 영수증인지 뒤에서 확인
         next(k + 1);
       }).catch(function (e) {
         PH[id].splice(PH[id].indexOf(slot), 1); refreshPhotos(id);
@@ -4834,7 +4813,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     // 맨 아래 고정: 비용 · 사진 (누르면 작은 창에서 등록·확인)
     var pc = (S.data.photoCnt || {})[i.item_id] || 0, cn = costsOf(i).length;
     h += '<div class="dfoot"><button class="btn" data-act="cost-pop" data-id="' + iid + '">' + ico('coin') + '비용' + (cn ? ' <b>' + cn + '</b>' : '') + '</button>' +
-      '<button class="btn" data-act="photo-pop" data-id="' + iid + '">' + ico('camera') + '사진<b id="phCnt">' + (pc ? ' ' + pc : '') + '</b></button>' +
+      '<button class="btn" data-act="photo-pop" data-id="' + iid + '" title="사진·영수증 올리기' + (isPhone() ? '' : ' (캡처는 Ctrl+V)') + '">' + ico('camera') + '사진<b id="phCnt">' + (pc ? ' ' + pc : '') + '</b></button>' +
       '<input type="file" accept="image/*" multiple hidden id="phIn" data-photo-item="' + iid + '"></div>';
     box.innerHTML = h;
     if ($('cedit')) costWire(i);   // 비용 줄을 펼친 채로 다시 그렸으면 입력 칸 다시 연결
@@ -4842,7 +4821,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     box.classList.add('open');
     box.scrollTop = 0;
     setTimeout(function () { var f = box.querySelector('iframe.map[data-lsrc]'); if (f && !f.src) f.src = f.dataset.lsrc; }, 300);   // 상세가 먼저 열리고 지도는 조금 뒤에 (열릴 때 끊김 줄이기)
-    loadPhotos(i.item_id);
+    loadPhotos(i.item_id); loadRcpts(String(i.item_id));
     loadWeather(i);
     (function () { var p = ptOf(i); if (!p) { var rp = routePts(dayOf(i)); p = rp.pts.length ? rp.pts[0].p : null; } loadHourly(p, i.date, function () { return S.sel === String(i.item_id); }); })();
     gpsTick(true);
@@ -6460,7 +6439,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       else if (f.type === 'costs') {
         var mine = rec ? costsOf(rec) : [];
         if (!mine.length) mine = [{}];
-        ctl = '<div class="costs" id="' + name + '">' + frcBox() + mine.map(costRow).join('') +
+        ctl = '<div class="costs" id="' + name + '">' + '<div class="meta rchint">영수증은 일정 상세의 「사진」으로 올리면 비용으로 옮겨집니다</div>' +
+          mine.map(function (c) { var src = rec || preset; return costRow(c, src.kind || '', src.sub || ''); }).join('') +
           '<button type="button" class="btn sub addst" data-cost-add>+ 비용 추가</button></div>';
       }
       else if (f.type === 'hidden') { h += '<input type="hidden" name="' + f.k + '" value="' + esc(v) + '">'; return; }
@@ -6520,7 +6500,6 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var first = form.querySelector('input:not([type=hidden]),select:not(.fhsel),textarea'); if (first && !isPhone()) first.focus();   // 제목 줄의 상태 칸은 건너뜀. 폰은 키보드가 화면을 가리니 자동으로 커서 안 넣음
     tripReqMark();
     if (tab === 'preps') prepAttInit(rec ? String(rec.prep_id) : '');
-    if (tab === 'plan_items') frcInit(rec ? String(rec.item_id) : '');
 
     $('cancelBtn').onclick = closeForm;
     if (rec) $('delBtn').onclick = function () {
@@ -6700,15 +6679,17 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   }
   function isBase(p) { return p.category === '거점' || p.category === '출발지' || p.category === '숙소'; }
 
-  function costRow(c) {
+  function costRow(c, kd, sb) {   // kd·sb: 일정 구분·세부 (창을 그리는 중에는 아직 입력 칸이 없어 직접 받음)
     c = c || {};
     var tc = tripCurs();
     var cur = c.currency || (tc ? tc[tc.length - 1] : '') || (S.data && S.data.trip && S.data.trip.currency) || lastCur();
     var curs = tc ? tc.slice() : ((ST.data.codes && ST.data.codes.currency) || ['KRW', 'JPY']);   // 국내는 KRW 하나, 국외는 KRW + 그 나라 통화
     if (curs.indexOf(cur) < 0) curs = curs.concat([cur]);
     var cats = (ST.data.codes && ST.data.codes.cost_category) || [];
-    var kd = $('dlgForm') && $('dlgForm').elements.namedItem('kind') ? $('dlgForm').elements.namedItem('kind').value : '';
-    var sb = $('dlgForm') && $('dlgForm').elements.namedItem('sub') ? $('dlgForm').elements.namedItem('sub').value : '';
+    if (kd == null) {
+      var fe = $('dlgForm') ? $('dlgForm').elements : null, fv1 = function (k) { var x = fe && fe.namedItem(k); return x ? x.value : ''; };
+      kd = fv1('kind'); sb = fv1('sub');
+    }
     var cat = c.category || costCatGuess(kd, sb);
     if (cat && cats.indexOf(cat) < 0) cats = cats.concat([cat]);
     var auto = !c.category || (!c.cost_id && c.category === costCatGuess(kd, sb));
@@ -7077,7 +7058,6 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var cpk = FORM_COPY && $('copyKids') && $('copyKids').checked ? FORM_COPY.kids : null; FORM_COPY = null;   // 창이 닫히기 전에 읽음
     var trip = S.trip, d = S.data, old = obj.item_id ? itemById(obj.item_id) : null;
     var tmp = old ? null : 'tmp' + Date.now(), iid = old ? String(old.item_id) : tmp;
-    var pendR = FRC.pend.slice(); FRC.pend = [];   // 붙여 둔 영수증 (다른 창을 열어도 안 사라지게 따로 보관)
     try {
       if (old) { Object.keys(obj).forEach(function (k) { if (k.charAt(0) !== '_') old[k] = obj[k]; }); }
       else { var ni = {}; Object.keys(obj).forEach(function (k) { if (k.charAt(0) !== '_') ni[k] = obj[k]; }); ni.item_id = tmp; ni.status = '예정'; ni.trip_id = trip; d.items.push(ni); }
@@ -7099,7 +7079,6 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       return r;
     }).then(function (r) {
       SAVING--; savingMark(); toast('저장했습니다'); ST.stale = true;
-      if (pendR.length) { FRC.pend = pendR.concat(FRC.pend); frcUpload(String(r.id || obj.item_id)); }
       if (S.trip === trip) applyPlan(r.plan, S.sel === tmp ? r.id : S.sel); else S.plans[trip] = r.plan;
     }).catch(function (x) {
       SAVING--; savingMark(); toast('저장 실패: ' + (x.message || x) + ' · 원래대로 되돌립니다');
@@ -7378,7 +7357,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         var np = Object.assign({}, obj, { place_id: String(id) });
         return call('saveRow', 'bucket', bkFromPlace(np)).then(function () { toast('버킷리스트에도 추가했습니다'); afterSave(tab, id); }, function (x) { toast('버킷 추가 실패: ' + (x.message || x)); afterSave(tab, id); });
       }
-      if (tab === 'plan_items') { frcUpload(String(id.id || obj.item_id)); closeForm(); ST.stale = true; return applyPlan(id.plan, id.id); }   // 저장과 다시 읽기를 한 번에 (붙인 영수증도 이때 올림)
+      if (tab === 'plan_items') { closeForm(); ST.stale = true; return applyPlan(id.plan, id.id); }   // 저장과 다시 읽기를 한 번에
       if (tab === 'preps' && (PATT.pend.length || PATT.del.length)) {   // 예약 캡처: 저장할 때 지운 것 지우고 새로 넣은 것 올림
         var pend = PATT.pend.slice(), dels = PATT.del.slice(), pid = String(obj.prep_id || id); PATT.pend = []; PATT.del = [];
         var chain = dels.reduce(function (pr, aid) { return pr.then(function () { return call('deletePhoto', aid).then(function () {
