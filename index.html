@@ -1692,7 +1692,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .cedit{border:1px solid #00b4ec;background:#f5fcff;padding:10px;margin:6px 0;display:flex;flex-direction:column;gap:8px}
 .rctx details{margin-top:4px;font-size:12px;white-space:pre-wrap}.rctx summary{cursor:pointer;color:#1660a8;white-space:normal}
 .rcs:empty,#rcMsg:empty{display:none}.rcs{margin:6px 0}.rcard{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;background:#fff9db;border:1px solid #ffe066;font-size:13px}.rcard .rctx{flex:1;min-width:0;overflow-wrap:anywhere}.rcard small{display:block;color:#c92a2a}.rcard .btn{padding:5px 10px;font-size:12.5px;white-space:nowrap}.rcard .rcx{border:0;background:none;color:#868e96;cursor:pointer;font-size:14px;padding:4px}
-.rcl{display:flex;flex-wrap:wrap;gap:10px;padding:6px 6px 2px 0}.rci{display:inline-flex;flex-direction:column;gap:3px;align-items:center}.rcback{border:1px solid var(--line);background:#fff;color:#495057;font:inherit;font-size:11px;padding:1px 8px;cursor:pointer}
+.rcl{display:flex;flex-wrap:wrap;gap:10px;padding:6px 6px 2px 0}.rci{display:inline-flex;flex-direction:column;gap:3px;align-items:center}.rcgo{border:1px solid #74c0fc;background:#fff;color:#1864ab;font:inherit;font-size:11px;font-weight:700;padding:1px 6px;cursor:pointer}.rcback{border:1px solid var(--line);background:#fff;color:#495057;font:inherit;font-size:11px;padding:1px 8px;cursor:pointer}
 .cedit .ce1,.cedit .ce2,.cedit .ce3,.cedit .ce4{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .cedit select,.cedit input[type=text]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #cfd5de;background:#fff;min-width:0}
 .cedit #cfCat{flex:0 0 74px;font-size:12.5px;padding-left:8px;padding-right:2px;background-color:#f1f3f5;border-color:#e9ecef;color:#495057}.cedit #cfT{flex:1 1 100%}.cedit #cfA{flex:1 1 90px;text-align:right}.cedit #cfC{flex:0 0 76px}.cedit #cfM{flex:1 1 130px}
@@ -1708,7 +1708,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .dcost{margin:4px 0 16px}.dcost h4{font-size:13px;color:var(--mut);margin:0 0 6px;font-weight:600}
 .dcr{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid #e3ebf3;margin-bottom:4px;cursor:pointer}
 .dcr:hover{border-color:#a5c8f5}.dcr .cc{flex:none;font-size:11px;padding:1px 6px;border:1px solid var(--cc);color:var(--cc)}
-.dcr .ct{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dcr .ct small{margin-left:6px;color:#868e96;font-size:12px}
+.dcr .ct{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dcr .ct small{margin-left:6px;color:#868e96;font-size:12px}@media(max-width:820px){.dcr .ct small{display:block;margin-left:0;overflow:hidden;text-overflow:ellipsis}}
 .dcr .ca{flex:none;text-align:right;display:flex;flex-direction:column;line-height:1.2}.dcr .ca b{font-size:15px}.dcr .ca small{font-size:11px;color:#868e96}
 .dcr.est .ca b,.dcr.est .ct{color:#868e96}.dcr.est .ca b{font-weight:500}
 .dct{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;padding:6px 10px 0;font-size:13px;color:var(--mut)}.dct b{font-size:15px;color:var(--ink)}.dct small{font-size:12px}
@@ -3227,6 +3227,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   /* 일정 상세의 비용 목록: 결제된 것(일정 완료 또는 결제 완료)은 진하게, 아직이면 흐리게 「예상」.
    *  줄을 누르면 그 자리에서 고치기 · 맨 아래 「+ 비용 추가」 (팝업 없이) — CE = 지금 펼친 줄 (idx -1 = 새 비용) */
   var CE = { id: '', idx: null };
+  function payTxt(i, c, pd) {   // 비용 줄의 결제 상태: 결제일이 있으면 함께 (26.10.20 결제 완료)
+    var d = String(c.pay_date || '').slice(0, 10), t = /^\d{4}-\d\d-\d\d$/.test(d) ? d.slice(2).replace(/-/g, '.') + ' ' : '';
+    return pd ? (i.status === '완료' ? (t ? t + '결제' : '') : t + '결제 완료') : t ? t + '결제 예정' : '예상';
+  }
   function costBox(i) {
     var all = costsOf(i), cs = all.filter(function (c) { return c.amount !== '' && c.amount != null; });
     var open = CE.id === String(i.item_id) ? CE.idx : null;
@@ -3238,7 +3242,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (open === k2) return costEditor(i, c, k2);
       return '<div class="dcr' + (pd ? ' pd' : ' est') + '" data-cost-row="' + k2 + '" data-id="' + esc(i.item_id) + '" role="button" tabindex="0" title="눌러서 고치기">' +
         (c.category ? '<span class="cc" style="--cc:' + catCol(c.category) + '">' + esc(c.category) + '</span>' : '') +
-        '<span class="ct">' + esc(c.title || c.category || '비용') + '<small>' + esc([c.method_id ? methodNameSafe(c.method_id) : '', pd ? (i.status === '완료' ? '' : '결제 완료') : '예상'].filter(Boolean).join(' · ')) + '</small></span>' +
+        '<span class="ct">' + esc(c.title || c.category || '비용') + '<small>' + esc([c.method_id ? methodNameSafe(c.method_id) : '', payTxt(i, c, pd)].filter(Boolean).join(' · ')) + '</small></span>' +
         '<span class="ca"><b>' + esc(money(c.amount, cur)) + '</b>' + (cur !== 'KRW' && k.v != null ? '<small>≈ ' + esc(money(Math.round(k.v), 'KRW')) + '</small>' : '') + '</span>' +
         '<span class="cedi" aria-hidden="true">' + ico('edit') + '</span>' +
         (S.snap ? '' : '<button type="button" class="cdelx" data-cost-delrow="' + k2 + '" data-id="' + esc(i.item_id) + '" title="삭제" aria-label="비용 삭제">' + ico('trash') + '</button>') + '</div>';
@@ -3303,7 +3307,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (c) { n.cost_id = c.cost_id; n.krw_billed = c.krw_billed; list[k] = n; } else list.push(n);
       var kb = $('cfK') ? unAmt($('cfK').value) : null;
       var rsv = !c && CE.rs ? { att: CE.rs, o: rsAll()[CE.rs], memo: [n.title, money(n.amount, n.currency)].join(' ') } : null;
-      if (rsv) rsDel(rsv.att);
+      if (rsv) { rsDel(rsv.att); rcMemo(i.item_id, rsv.att, rsv.memo); }
       costSaveList(i, list, c ? '비용을 고쳤습니다' : '비용을 저장했습니다',
         c && kb !== null && String(kb) !== String(c.krw_billed === null || c.krw_billed === undefined ? '' : c.krw_billed) && n.amount === Number(c.amount) && n.currency === c.currency ? { id: c.cost_id, v: kb } : null, rsv);
     };
@@ -3330,7 +3334,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         if (rsv) call('setAttKind', rsv.att, '영수증', rsv.memo).catch(function () {});   // 영수증 설명에 비용 내용
         if (S.trip === trip) applyPlan(plan, S.sel); else S.plans[trip] = plan;
       });
-    }).catch(function (e) { SAVING--; savingMark(); if (rsv && rsv.o) rsPut(rsv.att, rsv.o); toast('저장 실패: ' + (e.message || e) + ' · 원래대로 되돌립니다'); if (S.trip === trip) reloadPlan(S.sel); });
+    }).catch(function (e) { SAVING--; savingMark(); if (rsv && rsv.o) { rsPut(rsv.att, rsv.o); rcMemo(i.item_id, rsv.att, ''); } toast('저장 실패: ' + (e.message || e) + ' · 원래대로 되돌립니다'); if (S.trip === trip) reloadPlan(S.sel); });
   }
   document.addEventListener('click', function (e) {
     var dx = e.target.closest && e.target.closest('[data-cost-delrow]');
@@ -4334,18 +4338,49 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     d.photoCnt = d.photoCnt || {}; d.rcptCnt = d.rcptCnt || {};
     d.photoCnt[id] = Math.max(0, (d.photoCnt[id] || 0) + ph); d.rcptCnt[id] = Math.max(0, (d.rcptCnt[id] || 0) + rc);
   }
+  function rsObj(id, trip, r) {   // 읽은 영수증 내용 중 보관할 것
+    return { item: String(id), trip: trip, amount: r.amount || '', currency: r.currency || '', store: r.store || '', last4: r.last4 || '', hints: r.hints || [], cash: !!r.cash, date: r.date || '', paid: !!r.paid, tail: r.tail || '', card: r.card || '', text: r.amount ? '' : String(r.text || '').slice(0, 1500) };
+  }
+  function rsDup(i, o) {   // 이미 넣은 비용인지: 같은 일정이면 금액만, 다른 일정이면 결제일까지 같을 때 → 안내 문구
+    if (!o || !o.amount) return '';
+    var hit = '';
+    (S.data.costs || []).some(function (c) {
+      if (Number(c.amount) !== Number(o.amount) || (c.currency || 'KRW') !== (o.currency || 'KRW')) return false;
+      if (String(c.item_id) === String(i.item_id)) { hit = '같은 금액의 비용이 이미 있습니다'; return true; }
+      var x = itemById(c.item_id); if (!x || hit || !o.date || String(c.pay_date || x.date || '').slice(0, 10) !== o.date) return false;
+      hit = '「' + (x.title || (resolvePlace(x) || {}).name || '다른 일정') + '」에 결제일과 금액이 같은 비용이 이미 있습니다'; return false;
+    });
+    return hit;
+  }
+  function rsOpen(id, att, b) {   // 「비용에 넣기」: 이 기기에 읽은 내용이 없거나 예전 형식(결제일 없음)이면 영수증을 다시 읽어서 채움
+    var o = rsAll()[att], trip = S.trip;
+    if (o && 'date' in o) return ensureST().then(function () { costEdit(id, -1, att); });
+    b.disabled = true; toast('영수증 읽는 중…');
+    return call('readAttReceipt', att, rcLang()).then(function (r) {
+      if (r && r.err) throw new Error(r.err);
+      if (r && r.cancel) { b.disabled = false; toast('승인이 취소된 카드 내역이라 비용에 넣지 않습니다'); return; }
+      if (!(RCL[id] || []).some(function (a) { return String(a.att_id) === String(att); }) && !rsAll()[att]) return;   // 읽는 사이 지웠거나 사진으로 되돌림
+      rsPut(att, rsObj(id, trip, r || {}));
+      if (S.trip !== trip || S.view !== 'trip' || S.sel !== String(id) || !rcFree(id)) { rcsDraw(id); toast('영수증을 읽었습니다 · 「비용에 넣기」를 눌러 확인하세요'); return; }
+      return ensureST().then(function () { if (S.sel === String(id) && rcFree(id)) costEdit(id, -1, att); else rcsDraw(id); });
+    }).catch(function (e) {   // 다시 읽지 못했으면 보관된 금액·가맹점만이라도 채움
+      if (!o || S.trip !== trip || S.sel !== String(id) || !rcFree(id)) throw e;
+      toast('영수증을 다시 읽지 못해 보관된 내용만 채웁니다: ' + (e.message || e)); return ensureST().then(function () { costEdit(id, -1, att); });
+    });
+  }
   function rcsHtml(i) {
     var id = String(i.item_id), all = rsAll(), h = '';
     Object.keys(all).forEach(function (att) {
       var o = all[att]; if (o.item !== id || (CE.id === id && CE.rs === att)) return;
-      var dup = o.amount && costsOf(i).some(function (c) { return Number(c.amount) === Number(o.amount) && (c.currency || 'KRW') === (o.currency || 'KRW'); });
+      var dup = rsDup(i, o);
       h += '<div class="rcard"><span class="rctx">🧾 <b>' + esc(o.store || '영수증') + '</b> ' + (o.amount ? esc(money(o.amount, o.currency || 'KRW')) : '금액을 읽지 못했습니다') +
-        (dup ? '<small>같은 금액의 비용이 이미 있습니다</small>' : '') + (!o.amount && o.text ? '<details><summary>읽은 글자 보기</summary>' + esc(o.text) + '</details>' : '') + '</span>' +
+        (dup ? '<small>' + esc(dup) + '</small>' : '') + (!o.amount && o.text ? '<details><summary>읽은 글자 보기</summary>' + esc(o.text) + '</details>' : '') + '</span>' +
         '<button type="button" class="btn sub" data-rs-go="' + esc(att) + '">비용에 넣기</button><button type="button" class="rcx" data-rs-x="' + esc(att) + '" title="비용에 넣지 않기" aria-label="비용에 넣지 않기">✕</button></div>';
     });
     if ((RCL[id] || []).length) h += '<div class="rcl">' + RCL[id].map(function (a) {
       return '<span class="rci"><span class="pth"><a href="' + esc(a.url) + '" target="_blank" rel="noopener" style="background-image:url(\'' + esc(a.thumb) + '\')" title="' + esc(a.memo || '영수증') + '"></a>' +
         (S.snap ? '' : '<button type="button" data-rc-del="' + esc(a.att_id) + '" title="삭제 (두 번 누르기)" aria-label="영수증 삭제">✕</button>') + '</span>' +
+        (S.snap || all[a.att_id] || (CE.id === id && CE.rs === String(a.att_id)) || (a.memo && costsOf(i).length) ? '' : '<button type="button" class="rcgo" data-rc-go="' + esc(a.att_id) + '" title="영수증을 읽어 비용 칸에 채우기">비용에 넣기</button>') +
         (S.snap ? '' : '<button type="button" class="rcback" data-rc-ph="' + esc(a.att_id) + '" title="영수증이 아니면 사진으로 되돌리기">사진으로</button>') + '</span>';
     }).join('') + '</div>';
     var w = RSQ.filter(function (q) { return q.id === id; }).length;
@@ -4396,11 +4431,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var d = planOf(trip), had = d && d.rcptCnt && d.rcptCnt[id];
       if (x && (RCL[id] || !had)) RCL[id] = (RCL[id] || []).concat([x]);
       rcCount(trip, id, -1, 1);
-      rsPut(att, { item: String(id), trip: trip, amount: r.amount || '', currency: r.currency || '', store: r.store || '', last4: r.last4 || '', hints: r.hints || [], cash: !!r.cash, date: r.date || '', paid: !!r.paid, tail: r.tail || '', card: r.card || '', text: r.amount ? '' : String(r.text || '').slice(0, 1500) });
+      rsPut(att, rsObj(id, trip, r));
       refreshPhotos(id); if (LB.open && LB.id === String(id)) lbDraw();
       var i = S.trip === trip && S.data ? itemById(id) : null; if (!i) { toast('영수증을 비용으로 옮겼습니다'); return; }
       if (S.view === 'trip') renderList();
-      var dup = r.amount && costsOf(i).some(function (c) { return Number(c.amount) === Number(r.amount) && (c.currency || 'KRW') === (r.currency || 'KRW'); });
+      var dup = rsDup(i, r);
       var see = S.view === 'trip' && S.sel === String(id);
       RSCLOSE = true; rsClose(att);
       if (!see) toast('「' + (i.title || (resolvePlace(i) || {}).name || '일정') + '」의 영수증을 비용으로 옮겼습니다 · 열어서 확인 후 저장하세요');
@@ -4419,6 +4454,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       toast('사진으로 되돌렸습니다');
     });
   }
+  function rcMemo(id, att, memo) { (RCL[id] || []).forEach(function (a) { if (String(a.att_id) === String(att)) a.memo = memo; }); }   // 비용에 넣은 영수증 표시 (「비용에 넣기」 단추를 감춤)
   function rcGone(id, att) {   // 영수증이 없어졌으면 그 내용으로 채우던 입력 줄도 닫음
     rsDel(att);
     var i = S.data && itemById(id);
@@ -4436,6 +4472,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (m) m.textContent = r.amount ? '🧾 영수증 내용으로 노란 칸을 채웠습니다 · 확인 후 저장하세요' : '🧾 영수증에서 금액을 찾지 못했습니다 · 직접 넣어 주세요';
     var no = r.last4 || r.tail;
     if (m && no && !mid) m.textContent += ' · 카드 끝 ' + no + (rcCards().some(function (c) { return c.type !== '현금' && rcNoFits(c, r); }) ? '번이 여러 장이라 결제수단은 직접 골라 주세요' : '번을 등록된 결제수단에서 찾지 못했습니다');
+    var di = itemById(r.item), dup = di && rsDup(di, r); if (m && dup) m.innerHTML = esc(m.textContent) + '<br><b style="color:#c92a2a">' + esc(dup) + '</b>';
   }
   /* 영수증·카드 앱 캡처의 결제수단 찾기: 카드 이름은 사이트마다 달라서 번호를 먼저 보고, 이름은 번호로 하나를 못 정할 때만
      번호: 끝 4자리(1234) 또는 일부만 보이는 3자리(*293 · 293*) */
@@ -4476,12 +4513,12 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   });
   document.addEventListener('click', function (e) {
     var q = function (s) { return e.target.closest && e.target.closest(s); };
-    var go = q('[data-rs-go]'), x = q('[data-rs-x]'), del = q('[data-rc-del]'), ph = q('[data-rc-ph]'), rc = q('[data-ph-rc]');
-    if (!go && !x && !del && !ph && !rc) return;
+    var go = q('[data-rs-go]'), x = q('[data-rs-x]'), del = q('[data-rc-del]'), ph = q('[data-rc-ph]'), rc = q('[data-ph-rc]'), rg = q('[data-rc-go]');
+    if (!go && !rg && !x && !del && !ph && !rc) return;
     e.preventDefault(); e.stopPropagation(); if (snapGuard()) return;
     var id = rc ? rc.dataset.item : q('[data-rcs]').dataset.rcs, trip = S.trip;
     var bad = function (b, w) { return function (y) { b.disabled = false; toast(w + ' 실패: ' + (y.message || y)); }; };
-    if (go) { ensureST().then(function () { costEdit(id, -1, go.dataset.rsGo); }); return; }
+    if (go || rg) { rsOpen(id, go ? go.dataset.rsGo : rg.dataset.rcGo, go || rg).catch(bad(go || rg, '영수증 읽기')); return; }
     if (x) { rsDel(x.dataset.rsX); rcsDraw(id); toast('비용에 넣지 않습니다 (영수증 사진은 그대로)'); return; }
     if (ph) { ph.disabled = true; toPhoto(id, ph.dataset.rcPh).catch(bad(ph, '바꾸기')); return; }
     if (rc) {   // 영수증인데 사진으로 남은 것: 직접 비용으로 보내기
