@@ -1558,6 +1558,7 @@ h1,h2,h3,h4,b,strong{letter-spacing:-.3px}
 .hpic{position:relative;height:440px;background:#0b4f93 center/cover no-repeat;cursor:pointer;flex:none}
 .hpic::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,#0b4f93,#1660a8);opacity:1;transition:opacity .4s}
 .hpic.on::before{opacity:0}
+.hpic.on .hdx{display:block}.hpic .hdx:hover{opacity:1;background:rgba(201,42,42,.85)}
 .hpic span{position:absolute;right:8px;bottom:6px;color:#fff;font-size:11.5px;font-weight:600;padding:1px 7px;background:rgba(0,0,0,.35)}
 .hleft>*,.hright>*{flex:none}
 .hnext,.hnext.img{background:#0b4f93;margin-top:-12px}
@@ -2402,9 +2403,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var na = Math.min(a.length, Math.max(3, 6 - b.length)), r = Object.keys(vote).sort(function (x, y) { return vote[y] - vote[x]; });   // 반반, 한쪽이 모자라면 다른 쪽으로 채움
     return { a: a.slice(0, na).concat(b.slice(0, 6 - na)), r: a.length + b.length < 2 ? r.slice(0, 2) : [], b: [], t: rg, names: seen };
   }
-  function bandCall(q) { return call('getBandPhotos', { a: q.a, r: q.r, b: q.b, t: q.t }); }
-  // 보관해 둔 사진이 이제 맞지 않는지: 새로 받은 목록에도, 지금 후보 장소에도 없는 사진이면 (맞으면 그대로 두어 화면이 깜빡이지 않게)
-  function bandOld(l, now, names) { return (l || []).some(function (p) { return !names[p.t] && !(now || []).some(function (x) { return x.u === p.u; }); }); }
+  var PGONE = {};   // 이번 접속에 지운 사진 (지우기 전에 보낸 요청이 늦게 돌아와도 다시 나오지 않게)
+  function bandCall(q) { return call('getBandPhotos', { a: q.a, r: q.r, b: q.b, t: q.t }).then(function (l) { return (l || []).filter(function (p) { return !PGONE[p.u]; }); }); }
+  function phCap(p) { return String(p.t || '') + (p.near ? ' 근처' : ''); }   // near: 그 장소가 아니라 위치 근처에서 찍힌 사진
+  // 보관해 둔 사진이 이제 맞지 않는지: 그 장소의 사진이 새로 바뀌었거나, 새로 받은 목록에도 지금 후보 장소에도 없는 사진이면 (맞으면 그대로 두어 화면이 깜빡이지 않게)
+  function bandOld(l, now, names) { return (l || []).some(function (p) { var same = (now || []).some(function (x) { return x.u === p.u && !x.near === !p.near; }); return !same && (!names[p.t] || (now || []).some(function (x) { return x.t === p.t; })); }); }
   function stayPidOn(d, date) {
     var st = (d.stays || []).filter(function (s) { return s.check_in <= date && date < s.check_out; })[0] || (d.stays || []).filter(function (s) { return s.check_out === date; })[0];
     return st ? String(st.place_id) : '';
@@ -2427,7 +2430,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       if (box.dataset.tag !== tag) return;
       if (!ok.length) { box.innerHTML = PBPH; return; }
       box.innerHTML = ok.map(function (p, n) {
-        return '<div class="pslot' + (ok.length > 1 && n === 1 ? ' big' : '') + '" style="background-image:url(&quot;' + esc(p.u) + '&quot;)"><span>' + esc(p.t) + '</span></div>';
+        return '<div class="pslot' + (ok.length > 1 && n === 1 ? ' big' : '') + '" style="background-image:url(&quot;' + esc(p.u) + '&quot;)"><span>' + esc(phCap(p)) + '</span></div>';
       }).join('');
       box.hidden = false;
     };
@@ -2639,16 +2642,23 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   window.addEventListener('resize', function () { decoFit(); });
   function decoDel() {
     var p = DECO.pick; if (!p) return;
-    askMini('사진 지우기', '<b>' + esc([p.n, p.t].filter(Boolean).join(' · ') || '이 사진') + '</b> 사진을 지울까요?<br>메인과 여정 사진 띠에서 빠지고, 다시 가져오지 않습니다.', '지우기').then(function () {
-      var drop = function (l) { return (l || []).filter(function (x) { return x.u !== p.u; }); };
-      DECO.list = drop(DECO.list); lsSet('myTrip.deco', DECO.list);
-      Object.keys(PB.cache || {}).forEach(function (k) { PB.cache[k] = drop(PB.cache[k]); });
-      try { Object.keys(localStorage).forEach(function (k) { if (/^myTrip\.(hp|pb)/.test(k)) { var v = lsGet(k); if (Array.isArray(v)) lsSet(k, drop(v)); else if (v && v.u === p.u) localStorage.removeItem(k); } }); } catch (e) {}
+    photoDel(p, [p.n, p.t].filter(Boolean).join(' · '), function () {
       DECO.pick = null;
       var b = document.querySelector('.hleft'); if (b) { b.classList.remove('deco'); b.style.removeProperty('--deco'); }
       var c = $('hcap'); if (c) c.textContent = '';
       homeDeco();
-      call('blockPhoto', p.u).then(function () { toast('사진을 지웠습니다'); }).catch(function (e) { toast('지우지 못했습니다: ' + (e.message || e)); });
+    });
+  }
+  /* 장소 사진 지우기 (메인 배경·메인 큰 사진 공용): 기기에 보관한 목록에서 빼고 → now(화면 바꾸기) → 서버에서도 지우고 차단 → after */
+  function photoDel(p, name, now, after) {
+    askMini('사진 지우기', '<b>' + esc(name || '이 사진') + '</b> 사진을 지울까요?<br>메인과 여정 사진 띠에서 빠지고, 다시 가져오지 않습니다.', '지우기').then(function () {
+      var drop = function (l) { return (l || []).filter(function (x) { return x.u !== p.u; }); };
+      PGONE[p.u] = 1; DECO.list = DECO.list && drop(DECO.list); if (DECO.list) lsSet('myTrip.deco', DECO.list);
+      Object.keys(PB.cache || {}).forEach(function (k) { PB.cache[k] = drop(PB.cache[k]); });
+      try { Object.keys(localStorage).forEach(function (k) { if (/^myTrip\.(hp|pb)/.test(k)) { var v = lsGet(k); if (Array.isArray(v)) lsSet(k, drop(v)); else if (v && v.u === p.u) localStorage.removeItem(k); } }); } catch (e) {}
+      Object.keys(HPICK).forEach(function (k) { if (HPICK[k] && HPICK[k].u === p.u) delete HPICK[k]; }); PB.trip = null;
+      now();
+      call('blockPhoto', p.u).then(function () { toast('사진을 지웠습니다'); if (after) after(); }).catch(function (e) { toast('지우지 못했습니다: ' + (e.message || e)); });
     }).catch(function () {});
   }
   function homeLeft(t, cur) {
@@ -2658,7 +2668,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var n = String(t.member_ids || '').split(',').filter(Boolean).length;
     var city = String(t.title || '').replace(/\s*(여행|가족|겨울|여름|봄|가을|\d+박\d+일).*$/, '').trim();
     var hp = HPICK[key] || (!HPFRESH[key] && lsGet('myTrip.hpick:' + key));   // 마지막에 보던 사진을 처음부터 그려 둠 (다시 그려도 깜빡이지 않게)
-    var h = (hp && hp.u ? '<div class="hpic on" id="hpic" data-trip="' + esc(t.trip_id) + '" style="background-image:url(&quot;' + esc(hp.u.replace(/"/g, '%22')) + '&quot;)"><span>' + esc(hp.t || '') + '</span></div>'
+    var h = (hp && hp.u ? '<div class="hpic on" id="hpic" data-trip="' + esc(t.trip_id) + '" style="background-image:url(&quot;' + esc(hp.u.replace(/"/g, '%22')) + '&quot;)">' + hpicIn(hp) + '</div>'
         : '<div class="hpic" id="hpic" data-trip="' + esc(t.trip_id) + '"></div>') +
       '<div class="hnext" data-trip="' + esc(t.trip_id) + '">' +
       '<div class="hlab">' + (cur ? '지금 여행 중' : '다가오는 여행') + '</div>' +
@@ -2675,15 +2685,23 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   var HPICK = {}, HPEND = {}, HPFRESH = {};
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function hpicIn(p) { return '<span>' + esc(phCap(p)) + '</span><button type="button" class="hdx" data-hpx title="이 사진 지우기 (다시 가져오지 않음)" aria-label="사진 지우기">✕</button>'; }
+  function homePicDel() {   // 다가오는 여행 큰 사진 지우기 → 같은 여행의 다른 사진으로
+    var box = $('hpic'), key = box && box.dataset.trip, p = key && (HPICK[key] || lsGet('myTrip.hpick:' + key)); if (!p || !p.u || snapGuard()) return;
+    photoDel(p, phCap(p), function () { delete HPICK[key]; delete HPFRESH[key]; if (S.view === 'home') renderHome(); }, function () {
+      if ((PB.cache[key] || []).length || HPICK[key]) return;
+      delete HPEND[key]; if (S.view === 'home') renderHome();   // 남은 사진이 없으면 서버에서 새로 찾음
+    });
+  }
   function homePic(t, pl, rg) {
     var key = String(t.trip_id), box = $('hpic'); if (!box) return;
-    var paint = function (p) { var b = $('hpic'); if (!b) return; b.style.backgroundImage = 'url("' + p.u.replace(/"/g, '%22') + '")'; b.innerHTML = '<span>' + esc(p.t) + '</span>'; b.classList.add('on'); };
+    var paint = function (p) { var b = $('hpic'); if (!b) return; b.style.backgroundImage = 'url("' + p.u.replace(/"/g, '%22') + '")'; b.innerHTML = hpicIn(p); b.classList.add('on'); b.style.display = ''; };
     var cur = HPICK[key] || lsGet('myTrip.hpick:' + key);
     if (cur && cur.u && !HPFRESH[key]) { HPICK[key] = cur; paint(cur); }
     var show = function (list) {
       if (HPICK[key] && !HPFRESH[key]) return paint(HPICK[key]);
       var pool = (list || []).filter(function (p) { return !cur || p.u !== cur.u; }).sort(function () { return Math.random() - 0.5; });
-      if (!pool.length) { delete HPFRESH[key]; if (cur && cur.u) { HPICK[key] = cur; paint(cur); } return; }
+      if (!pool.length) { delete HPFRESH[key]; if (cur && cur.u) { cur = (list || []).filter(function (p) { return p.u === cur.u; })[0] || cur; lsSet('myTrip.hpick:' + key, cur); HPICK[key] = cur; paint(cur); } return; }
       var tryOne = function () {
         var p = pool.shift(); if (!p) { delete HPFRESH[key]; return; }
         var im = new Image();
@@ -2709,6 +2727,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           if (HPICK[key] && bandOld([HPICK[key]], l, q.names)) HPFRESH[key] = 1;   // 보던 사진이 이제 맞지 않으면 새 목록에서 다시 고름
         }
         show(PB.cache[key] || []);
+        var bx = $('hpic'); if (bx && bx.dataset.trip === key && !HPICK[key] && !(PB.cache[key] || []).length) bx.style.display = 'none';   // 보여 줄 사진이 하나도 없으면 칸을 접음
       });
     }).catch(function () { delete HPEND[key]; });
   }
@@ -2966,6 +2985,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (e.target.closest('[data-gps]')) return;
     if (e.target.closest('#nav .brand, .top .brandm')) { openHome(); return; }
     if (e.target.closest('[data-decox]')) { decoDel(); return; }
+    if (e.target.closest('[data-hpx]')) { homePicDel(); return; }
     var at = e.target.closest('[data-addtrip]');
     if (at) { var pb = document.querySelector('[data-add-trip]'); if (pb) pb.click(); }
   });
@@ -4351,6 +4371,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var here = function () { return (PH[q.id] || []).some(function (x) { return String(x.att_id) === q.att; }); };   // 읽는 사이 지웠거나 옮긴 사진은 건너뜀
     (here() ? shrink(q.file, 2400, 0.88).then(function (web) { return call('readReceipt', web, q.lang); }).then(function (r) {
       if (r && r.err) { stop = r.err; return; }
+      if (r && r.cancel) { toast('승인이 취소된 카드 내역이라 비용에 넣지 않고 사진으로 두었습니다'); return; }
       if (r && r.receipt && r.amount && here()) return toReceipt(q.trip, q.id, q.att, r);
     }) : Promise.resolve()).catch(function (e) { stop = String(e && e.message || e); }).then(function () {
       RSQ.shift(); RSBUSY = false;
@@ -4366,7 +4387,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var d = planOf(trip), had = d && d.rcptCnt && d.rcptCnt[id];
       if (x && (RCL[id] || !had)) RCL[id] = (RCL[id] || []).concat([x]);
       rcCount(trip, id, -1, 1);
-      rsPut(att, { item: String(id), trip: trip, amount: r.amount || '', currency: r.currency || '', store: r.store || '', last4: r.last4 || '', hints: r.hints || [], cash: !!r.cash });
+      rsPut(att, { item: String(id), trip: trip, amount: r.amount || '', currency: r.currency || '', store: r.store || '', last4: r.last4 || '', hints: r.hints || [], cash: !!r.cash, date: r.date || '', paid: !!r.paid, tail: r.tail || '', card: r.card || '' });
       refreshPhotos(id); if (LB.open && LB.id === String(id)) lbDraw();
       var i = S.trip === trip && S.data ? itemById(id) : null; if (!i) { toast('영수증을 비용으로 옮겼습니다'); return; }
       if (S.view === 'trip') renderList();
@@ -4400,11 +4421,24 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (r.amount) { $('cfA').value = fmtAmt(r.amount); mark($('cfA')); }
     if (r.store) { $('cfT').value = r.store; mark($('cfT')); }
     var mid = rcMethod(r); if (mid && has($('cfM'), mid)) { $('cfM').value = mid; mark($('cfM')); } else $('cfM').value = '';   // 못 찾으면 비워 둠 (앞 비용의 결제수단이 잘못 따라오지 않게)
+    if (r.date) { $('cfD').value = r.date; mark($('cfD')); }
+    if (r.paid) { $('cfP').checked = true; n++; }
     if (m) m.textContent = r.amount ? '🧾 영수증 내용으로 노란 칸을 채웠습니다 · 확인 후 저장하세요' : '🧾 영수증에서 금액을 찾지 못했습니다 · 직접 넣어 주세요';
   }
   function rcMethod(r, curArg) {   // 영수증의 끝 4자리 → 카드사 이름 → 현금 순으로 결제수단 찾기
     var tc = tripCurs(), ms = (ST.data.methods || []).filter(function (m) { return m.active !== 'N' && methodFits(m, tc); });
     var hit = r.last4 && ms.filter(function (m) { return String(m.last4 || '') === r.last4; })[0];
+    if (!hit && (r.tail || r.card)) {   // 카드 앱 화면: 끝 3자리 → 카드 이름에 든 말이 가장 많이 맞는 것 하나 (번호가 다른 카드는 제외)
+      var norm = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, ''); }, tl = function (m) { return String(m.last4 || '').slice(-3); };
+      var one = function (l) { return l.length === 1 ? l[0] : null; }, cs = ms.filter(function (m) { return m.type !== '현금'; });
+      if (r.tail) { hit = one(cs.filter(function (m) { return tl(m) === r.tail; })); cs = cs.filter(function (m) { return !m.last4; }); }
+      var w = (String(r.card || '').match(/[A-Za-z]+(?:\s+[A-Za-z]+)*|[가-힣]{2,}/g) || []).map(norm).filter(function (x) { return x.length >= 2 && !/^(카드|신용|체크|신용카드|체크카드|개인|본인|가족|card)$/.test(x); });
+      if (!hit && w.length) {
+        var sc = cs.map(function (m) { var t = norm([m.issuer, m.brand, m.name].join(' ')); return w.filter(function (x) { return t.indexOf(x) >= 0; }).length; }), top = Math.max.apply(null, sc.concat([0]));
+        if (top) hit = one(cs.filter(function (m, k) { return sc[k] === top; }));
+      }
+      return hit ? String(hit.method_id) : '';   // 다른 카드로 잘못 고르지 않게 여기서 끝냄
+    }
     if (!hit && r.hints && r.hints.length) hit = ms.filter(function (m) {
       var t = [m.issuer, m.brand, m.name].join(' ').toUpperCase();
       return m.type !== '현금' && r.hints.some(function (h) { return t.indexOf(String(h).toUpperCase()) >= 0; });
@@ -4438,7 +4472,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (ph) { ph.disabled = true; toPhoto(id, ph.dataset.rcPh).catch(bad(ph, '바꾸기')); return; }
     if (rc) {   // 영수증인데 사진으로 남은 것: 직접 비용으로 보내기
       rc.disabled = true; toast('영수증 읽는 중…');
-      call('readAttReceipt', rc.dataset.phRc, rcLang()).catch(function () { return {}; }).then(function (r) { return toReceipt(trip, id, rc.dataset.phRc, r && !r.err ? r : {}); }).catch(bad(rc, '옮기기'));
+      call('readAttReceipt', rc.dataset.phRc, rcLang()).catch(function () { return {}; }).then(function (r) { if (r && r.cancel) toast('승인이 취소된 카드 내역입니다 · 금액은 채우지 않습니다'); return toReceipt(trip, id, rc.dataset.phRc, r && !r.err && !r.cancel ? r : {}); }).catch(bad(rc, '옮기기'));
       return;
     }
     if (!del.classList.contains('sure')) { del.classList.add('sure'); toast('한 번 더 누르면 영수증을 삭제합니다'); return; }
@@ -7513,7 +7547,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   document.addEventListener('click', function (e) {
     var tb = e.target.closest('#tripView [data-tab]');
     if (tb) { S.tab = tb.dataset.tab; renderTab(); return; }
-    var t = e.target.closest('[data-trip]');
+    var t = !e.target.closest('[data-hpx]') && e.target.closest('[data-trip]');
     if (t) { openTrip(t.dataset.trip); return; }
     var d = e.target.closest('[data-day]');
     if (d) {
