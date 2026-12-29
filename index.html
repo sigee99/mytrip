@@ -355,12 +355,12 @@ input.amt{text-align:right;font-variant-numeric:tabular-nums}
 .list{container-type:inline-size}
 /* 같은 항목끼리 세로로 줄 맞춤: 체크 | 시간 | 구분 | 일정 | 종류 | 이동수단 | 메모 | 식사 */
 .list .it{grid-template-columns:22px 44px 42px 22px minmax(140px,2fr) 82px minmax(0,1fr) 44px 92px;align-items:center;gap:8px;padding:7px 16px}
-.kd .list .it{grid-template-columns:22px 44px 104px 22px minmax(140px,2fr) minmax(0,1.3fr) 92px}
+.kd .list .it{grid-template-columns:22px 44px calc(var(--gn,2)*11px + 34px) 22px minmax(140px,2fr) minmax(0,1.3fr) 92px}
 .kd .list .it .c-tr,.kd .list .it .c-meal{display:none}
 
 /* 목록 맨 오른쪽: 하부일정 추가 ＋ */
 #list .it{grid-template-columns:22px 44px 42px 22px minmax(140px,2fr) 82px minmax(0,1fr) 44px 92px 22px}
-.kd #list .it{grid-template-columns:22px 44px 104px 22px minmax(140px,2fr) minmax(0,1.3fr) 92px 22px}
+.kd #list .it{grid-template-columns:22px 44px calc(var(--gn,2)*11px + 34px) 22px minmax(140px,2fr) minmax(0,1.3fr) 92px 22px}
 .rab{position:relative;justify-self:end;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #c5f0fc;background:#fff;color:#5cc9ec;cursor:pointer;padding:0}
 .rab::after{content:'';position:absolute;inset:-7px -8px}   /* 손가락으로 누르기 쉽게 */
 .rab .ic{width:13px;height:13px}.rab:hover{color:#00b4ec;border-color:#00b4ec;background:#e3f8fe}
@@ -441,11 +441,14 @@ span.bkstar{cursor:default}
 .it.child .c-ttl .ttl{font-size:14px;font-weight:400;color:#5f6777}
 .cico{display:inline-flex;vertical-align:-2px;margin-right:5px;color:var(--kc,#adb5bd);opacity:.75}.cico svg{width:14px;height:14px}
 .cico.tr{color:#1c7ed6;opacity:1}
+/* 구분 칩 + 세부 아이콘 한 칸: 아이콘은 오른쪽 끝에 세로로 맞춤. 칸 너비는 가장 긴 구분 이름의 글자 수(--gn, kdClass 에서 정함) */
+.gk{display:grid;grid-template-columns:minmax(0,1fr) 14px;gap:5px;align-items:center;min-width:0}.gk .cico{margin:0;vertical-align:0}
+.it.cancel .gk .cico{opacity:.45}
 @container (max-width:560px){
   .list .it{grid-template-columns:22px 42px 36px 20px minmax(0,1fr) auto;align-items:start;padding:7px 10px;gap:6px}
-  .kd .list .it{grid-template-columns:22px 42px 68px 20px minmax(0,1fr) auto}
+  .kd .list .it{grid-template-columns:22px 42px calc(min(var(--gn,2),5)*10.5px + 27px) 20px minmax(0,1fr) auto}
   #list .it{grid-template-columns:22px 42px 36px 20px minmax(0,1fr) auto 22px}
-  .kd #list .it{grid-template-columns:22px 42px 68px 20px minmax(0,1fr) auto 22px}
+  .kd #list .it{grid-template-columns:22px 42px calc(min(var(--gn,2),5)*10.5px + 27px) 20px minmax(0,1fr) auto 22px}
   #list .it > .rab{grid-column:7;grid-row:1}
   .list span.ev.kd{max-width:68px;font-size:10.5px}.list span.ev.kd b{padding:0 3px}.list span.ev.kd i{padding:0 3px 0 3px}
   .list .it.child,.list .it.child.on{padding-left:10px}
@@ -3296,7 +3299,11 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   var NOTION_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3.5" fill="#fff" stroke="#191919" stroke-width="2"/><path d="M8 17V7.2l8 9.6V7" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function nsrc(i, big) { return i && i.src === 'notion' ? '<span class="nsrc' + (big ? ' big' : '') + '" title="노션 영수증에서 가져온 정보">' + NOTION_SVG + (big ? '노션 영수증' : '') + '</span>' : ''; }
   function KD() { return S.kinds || (ST.data && ST.data.kinds) || null; }
-  function kdClass() { document.documentElement.classList.toggle('kd', !!KD()); }
+  function kdClass() {
+    var h = document.documentElement; h.classList.toggle('kd', !!KD());
+    var n = kTops().reduce(function (m, k) { return Math.max(m, String(k.kind).replace(/[·\s\/]/g, '').length + (/[·\s\/]/.test(k.kind) ? .5 : 0)); }, 2);
+    h.style.setProperty('--gn', Math.min(n, 6));   // 목록 구분 칸 너비: 가장 긴 구분 이름에 맞춤
+  }
   function kTops() { return (KD() || []).filter(function (k) { return !k.sub; }); }
   function kTop(name) { return kTops().filter(function (k) { return k.kind === name; })[0] || null; }
   function kSubs(name) { return (KD() || []).filter(function (k) { return k.sub && k.kind === name; }); }
@@ -3364,7 +3371,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function gubunTag(i) {
     if (KD()) {   // [구분│세부] 한 칩
       if (!i.kind) return '<span class="ev none" data-f="_gubun">·</span>';
-      return '<span class="ev kd" data-f="_gubun" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind + (i.sub ? ' │ ' + i.sub : '')) + '"><b>' + esc(i.kind) + '</b></span>';   // 목록 칩은 구분만 · 세부는 이름 앞 아이콘
+      return '<span class="ev kd" data-f="_gubun" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind + (i.sub ? ' │ ' + i.sub : '')) + '"><b>' + esc(i.kind) + '</b></span>';   // 목록 칩은 구분만 · 세부는 칩 옆 아이콘
     }
     var g = gubunOf(i); if (!g) return '<span class="ev none" data-f="_gubun">·</span>';
     var mv = { '출발': 'dep', '도착': 'arr', '환승': 'trn', '경유': 'via', '이동': 'mov' }[g];
@@ -3380,10 +3387,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     '<g transform="translate(78 10) rotate(-12)"><path d="M30 2 2 13l11 5 5 11z" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="2" stroke-linejoin="round"/><path d="M30 2 13 18v8l4-4" fill="none" stroke="#1c7ed6" stroke-width="2" stroke-linejoin="round"/></g></svg>';
   /* 이동수단 아이콘: 「이동」 일정에만 (세부 = 이동수단). 다른 구분은 아이콘 없음 */
   function viaOf(i) { return KD() ? (kRole(i) === '이동' ? i.sub || i.transport || '' : '') : i.transport || ''; }
-  function childIco(i) {   // 하부일정 이름 앞: 이동수단 아이콘, 없으면 활동 아이콘(흐리게)
+  function childIco(i) {   // 하부일정 아이콘: 이동수단, 아니면 세부
     var tv = viaOf(i);
     if (tv) return '<span class="cico tr" data-f="transport" title="' + esc(tv) + '">' + ico(trIco(tv)) + '</span>';
-    if (KD()) return i.kind ? '<span class="cico" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind + (i.sub ? ' │ ' + i.sub : '')) + '">' + ico(subIco(i) || kIco(i)) + '</span>' : '';
+    if (KD()) { var si = subIco(i); return si ? '<span class="cico" style="--kc:' + kColor(i.kind) + '" title="' + esc(i.kind + ' │ ' + i.sub) + '">' + ico(si) + '</span>' : ''; }   // 세부가 없으면 비워 둠
     var g = gubunOf(i);
     return KIND_ICO[g] && g !== '이동' ? '<span class="cico" style="--kc:' + (KIND_COL[g] || '#adb5bd') + '" title="' + esc(g) + '">' + ico(KIND_ICO[g]) + '</span>' : '';
   }
@@ -3406,9 +3413,9 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         '<span class="t" data-f="time">' + (i.parent_id ? esc(i.time || (i.status === '완료' ? i.actual_time : '')) : (esc(i.time || (i.status === '완료' ? i.actual_time : '')) || '—') +
           (dayOf(i) !== i.date ? '<sup class="dd" title="' + esc(dlabel(i.date)) + '">' + (i.date < dayOf(i) ? '-1' : '+1') + '</sup>' : '')) +
           (dse ? '<small class="dse">' + (dse === ' dstart' ? '출발' : '도착') + '</small>' : '') + '</span>' +
-        gubunTag(i) +
+        (kd ? '<div class="gk">' + gubunTag(i) + (i.parent_id ? childIco(i) : trIc) + '</div>' : gubunTag(i)) +
         (function () { var n = routeNo(i); return '<span class="rno" style="--kc:' + kcol(i) + '">' + (n ? '<i class="' + (i.status === '완료' ? 'done' : '') + '" title="동선 지도 번호">' + n + '</i>' : '') + '</span>'; })() +
-        '<div class="c-ttl"><span class="tt2"><span class="ttl" data-f="title" title="' + esc(i.title || (p && p.name) || '') + '">' + (i.parent_id ? childIco(i) : trIc) +
+        '<div class="c-ttl"><span class="tt2"><span class="ttl" data-f="title" title="' + esc(i.title || (p && p.name) || '') + '">' + (kd ? '' : i.parent_id ? childIco(i) : trIc) +
           baseTag(i) + esc(i.title || (p && p.name) || '') + org +
           ((S.data.photoCnt || {})[i.item_id] ? '<span class="phc" data-ph-item="' + esc(i.item_id) + '">' + ico('camera') + S.data.photoCnt[i.item_id] + '</span>' : '') + nsrc(i) + '</span>' + (i.bucket_id ? '<span class="bkstar on" title="버킷리스트에 있음 (바꾸기는 상세에서)">★</span>' : '') + '</span>' +
           (!i.parent_id && i.status !== '완료' && i.place_id !== '@depart' ? gd(ptOf(i)) : '') + was + '</div>' +
