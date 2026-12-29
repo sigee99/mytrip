@@ -3403,7 +3403,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     RNO = {};
     var items = S.data.items.filter(function (i) { return dayOf(i) === S.day; });
     var add = '<div class="addrow"><button class="btn sub" data-act="add-day">+ 일정 추가</button></div>';
-    var sumb = '<button class="sumbtn" data-act="sum">' + ico('calendar') + '하루 요약 · 추천 장소<span>›</span></button>';
+    var sumb = '<button class="sumbtn" data-act="sum">' + ico('calendar') + '하루 요약<span>›</span></button>';
     if (!hasDates(S.data.trip) && !S.data.items.length) { $('list').innerHTML = '<div class="empty ill">' + PLANE_ILL + '<b>날짜를 정하지 않은 계획 여행입니다</b><span>여행 정보(제목 옆 ✎)에서 시작일·종료일을 넣으면 일정을 짤 수 있습니다</span></div>'; return; }
     if (!items.length) { $('list').innerHTML = '<div class="empty ill">' + PLANE_ILL + '<b>이 날 일정이 없습니다</b><span>+ 버튼으로 첫 일정을 넣어 보세요</span></div>' + add; return; }
     // 여행 중 오늘 일차면: 아직 체크 안 한 첫 주일정을 '다음'으로 강조
@@ -4829,14 +4829,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   function memoBox(i) {
     var id = String(i.item_id), v = memoOf(i), d = MEMOD[id], ro = S.snap || /^tmp/.test(id);
     if (ro && !v) return '';
-    return '<textarea class="dmemo' + (d != null ? ' bad' : '') + '" id="dMemo" rows="1" enterkeyhint="done" placeholder="비고 입력" aria-label="비고" data-id="' + esc(id) + '" data-trip="' + esc(S.trip) + '"' + (ro ? ' readonly' : '') + '>' + '\n' + esc(d != null ? d : v) + '</textarea>' +
+    return '<textarea class="dmemo' + (d != null ? ' bad' : '') + '" id="dMemo" rows="1" enterkeyhint="done" placeholder="비고 입력" aria-label="비고" data-id="' + esc(id) + '" data-mtrip="' + esc(S.trip) + '"' + (ro ? ' readonly' : '') + '>' + '\n' + esc(d != null ? d : v) + '</textarea>' +
       (d != null ? '<div class="err">비고가 저장되지 않았습니다 · 칸을 눌렀다가 Enter 를 누르면 다시 저장합니다</div>' : '');
   }
   function memoFit(m) { m.style.height = 'auto'; m.style.height = (m.scrollHeight + 2) + 'px'; }
   function memoKeep() {   // 다시 그리기 전: 적던 중이면 글과 커서를 들고 있고, 다른 일정으로 가는 것이면 저장
     var m = $('dMemo'); if (!m || m.readOnly) return null;
     var foc = document.activeElement === m;
-    if (m.dataset.trip === String(S.trip) && m.dataset.id === String(S.sel)) { m.dataset.off = '1'; return foc ? { id: m.dataset.id, v: m.value, a: m.selectionStart, b: m.selectionEnd } : null; }
+    if (m.dataset.mtrip === String(S.trip) && m.dataset.id === String(S.sel)) { m.dataset.off = '1'; return foc ? { id: m.dataset.id, v: m.value, a: m.selectionStart, b: m.selectionEnd } : null; }
     if (foc) memoSave(m);
     m.dataset.off = '1'; return null;
   }
@@ -4857,7 +4857,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     m.addEventListener('blur', function () { if (m.dataset.off !== '1') memoSave(m); });
   }
   function memoSave(m) {
-    var id = m.dataset.id, trip = m.dataset.trip, d = planOf(trip), v = m.value.replace(/\s+$/, '');
+    var id = m.dataset.id, trip = m.dataset.mtrip, d = planOf(trip), v = m.value.replace(/\s+$/, '');
     var i = d && d.items.filter(function (x) { return String(x.item_id) === id; })[0]; if (!i) return;
     m.classList.remove('bad'); var er = m.nextElementSibling; if (er && er.classList.contains('err')) er.remove();
     if (v === memoOf(i)) { delete MEMOD[id]; return; }
@@ -6148,7 +6148,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         '<div><span class="al">지금까지 누적 (추정)</span><b>' + usd(d.spent) + '</b><small>앱이 센 호출 기준</small></div></div>';
     } else money = '<div class="apibig"><div><span class="al">이번 달 예상 요금</span><b>' + usd(d.cost) + '</b><small>상한 ' + c.cap + '건으로 무료 한도 안에서 멈춤</small></div></div>';
     var h = '<div class="apicard"><div class="apihd"><b>내 위치 (GPS)</b><span class="tag">이 기기만</span><span class="al" id="gpsState">' + esc(gpsLabel()) + '</span></div>' +
-      '<label class="apichk"><input type="checkbox" id="gpsOn"' + (gpsPref() ? ' checked' : '') + '> 이 기기에서 내 위치 사용 — 일정·추천 장소까지 거리 표시, 동선 지도에 내 위치 점</label>' +
+      '<label class="apichk"><input type="checkbox" id="gpsOn"' + (gpsPref() ? ' checked' : '') + '> 이 기기에서 내 위치 사용 — 일정까지 거리 표시, 동선 지도에 내 위치 점</label>' +
       '<div class="al apinote">켜면 화면 위에 위치 아이콘이 보입니다. 위치는 앱이 열려 있을 때만 받고 어디에도 저장하지 않습니다. 기기마다 따로 켜야 합니다 (휴대폰에서 켜기).</div></div>';
     h += '<div class="muted apinote">돈이 드는 서비스는 쓰지 않습니다. 장소 사진은 위키백과 → 위키미디어 → (국내) 카카오 이미지 검색 순서로 찾고, 찾은 사진은 장소 정보에 저장해 돌려 보여줍니다.</div>';
     h += '<div class="apicard"><div class="apihd"><b>카카오(다음) 이미지 검색</b>' + (d.kkey ? '<span class="tag y">무료 · 사용 중</span>' : '<span class="tag warn">키 없음</span>') +
@@ -6205,14 +6205,14 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       return call('saveKakaoKey', '').then(function (d) { API.d = d; toast('카카오 키를 지웠습니다'); renderApi(); });
     }
     if (a === 'keydel') {
-      if (!confirm('API 키를 지울까요? 추천 장소는 무료 방식으로 바뀝니다.')) return;
+      if (!confirm('API 키를 지울까요? 장소 사진은 무료 방식으로만 찾습니다.')) return;
       return call('saveApiKey', '').then(function (d) { API.d = d; toast('키를 지웠습니다'); renderApi(); });
     }
     if (a === 'save') {
       var cfg = { gOn: $('apiOn').checked, minRev: $('apiRev').value, minRate: $('apiRate').value, cap: $('apiCap').value,
         bill: $('apiBill').value, trialStart: $('apiStart').value, credit: $('apiCredit').value };
       b.disabled = true;
-      return call('saveApiConfig', cfg).then(function (d) { API.d = d; toast('저장했습니다 · 추천 장소에 바로 적용'); renderApi(); })
+      return call('saveApiConfig', cfg).then(function (d) { API.d = d; toast('저장했습니다 · 바로 적용됩니다'); renderApi(); })
         .catch(function (x) { b.disabled = false; toast('실패: ' + (x.message || x)); });
     }
   }
