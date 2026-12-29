@@ -766,7 +766,7 @@ button:focus-visible,.it:focus-visible,a:focus-visible{outline:2px solid var(--h
 .bkstar{border:0;background:none;font-size:18px;line-height:1;color:#adb5bd;cursor:pointer;padding:2px 6px}.bkstar.on{color:#f59f00}.bkstar:hover{color:#f59f00}
 .bkalso{display:flex;align-items:center;gap:6px;font-size:13px;margin:4px 0 10px;color:#495057;cursor:pointer}.bkalso input{width:16px;height:16px;margin:0}.bkalso small{color:var(--mut)}.fxtag.cx{background:#d3f9d8;color:#2b8a3e}.fxtag.tp{background:#d0ebff;color:#1864ab}
 .copykids{display:flex;align-items:center;gap:6px;font-size:13px;color:#1971c2;background:#e7f5ff;padding:7px 10px;margin:-4px 0 12px}
-.addrrow .pcbox{flex:1;position:relative;min-width:0}.pchide{display:none!important}
+.pcbox{position:relative}.addrrow .pcbox,.stplace .pcbox{flex:1;min-width:0}.pchide{display:none!important}
 .pcin{width:100%;box-sizing:border-box}
 .pcdd{position:absolute;left:0;right:0;top:100%;z-index:80;background:#fff;border:1px solid #74c0fc;max-height:300px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .pcop{padding:8px 11px;cursor:pointer;font-size:14px;display:flex;gap:8px;align-items:baseline}
@@ -2931,10 +2931,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
   /* 장소 고르기: 드롭다운 대신 검색 입력칸 (이름·현지어·지역·한글 초성). 원래 <select>는 숨겨 두고 값만 맞춤 → 기존 코드 그대로 동작 */
   var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   function choOf(t) { return String(t || '').replace(/[가-힣]/g, function (c) { return CHO.charAt(Math.floor((c.charCodeAt(0) - 0xAC00) / 588)); }); }
-  function placeCombo(sel) {
+  function placeCombo(sel, lo) {   // lo: 숙소용 (출발지·숙박지·버킷 숙소) { map: 지도에서 찾기(친 말) }. 처음에는 숙소·집만, 글자를 넣으면 등록된 모든 장소에서 찾음
     if (!sel || sel._pc) return;
     var box = document.createElement('div'); box.className = 'pcbox';
-    box.innerHTML = '<input type="text" class="pcin" autocomplete="off" placeholder="장소 이름·현지어·지역·초성(ㅇㄷ)으로 찾기" aria-label="장소 찾기"><div class="pcdd" hidden></div>';
+    box.innerHTML = '<input type="text" class="pcin" autocomplete="off" placeholder="' + (lo ? '숙소 이름·지역·초성(ㅁㅁㅎ)으로 찾기' : '장소 이름·현지어·지역·초성(ㅇㄷ)으로 찾기') + '" aria-label="' + (lo ? '숙소 찾기' : '장소 찾기') + '"><div class="pcdd" hidden></div>';
     sel.parentNode.insertBefore(box, sel); sel.classList.add('pchide');
     var inp = box.querySelector('.pcin'), dd = box.querySelector('.pcdd'), cur = -1, shown = [];
     var label = function () { var o = sel.options[sel.selectedIndex]; return o && o.value ? o.textContent : ''; };
@@ -2943,29 +2943,36 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var render = function () {
       var q = inp.value.trim(), all = q === label();
       var k = function (t) { return String(t || '').replace(/\s+/g, '').toLowerCase(); }, kq = k(q), cq = /^[ㄱ-ㅎ]+$/.test(kq);
-      var u = used(), pl = (S.data && S.data.places) || {};
+      var u = lo ? {} : used(), pl = lo ? {} : (S.data && S.data.places) || {};
+      if (lo) ST.data.places.forEach(function (p) { pl[p.place_id] = p; if (isLodge(p)) u[String(p.place_id)] = 1; });
       var rows = [].slice.call(sel.options).filter(function (o) { return o.value; }).map(function (o, n) {
         var p = pl[o.value] || {}, hay = k(o.textContent + ' ' + (p.name_local || '') + ' ' + (p.region || ''));
         var hit = !kq || all || hay.indexOf(kq) >= 0 || (cq && k(choOf(o.textContent)).indexOf(kq) >= 0);
         var rank = o.value.charAt(0) === '@' ? 0 : u[o.value] ? 1 : 2;
         return { v: o.value, t: o.textContent, sub: p.name_local || '', hit: hit, rank: rank, n: n };
-      }).filter(function (r) { return r.hit; })
+      }).filter(function (r) { return r.hit && (!lo || r.rank < 2 || (kq && !all) || r.v === sel.value); })
         .sort(function (a, b) { return a.rank - b.rank || a.n - b.n; });
       shown = rows.slice(0, 80); cur = shown.length && q && !all ? 0 : -1;
-      var grp = ['', '이 여행에서 쓴 장소', '그 밖의 장소'], last = -1;
+      var grp = lo ? ['', '숙소·집', '그 밖의 등록된 장소'] : ['', '이 여행에서 쓴 장소', '그 밖의 장소'], last = -1;
       dd.innerHTML = shown.map(function (r, i) {
         var hd = r.rank !== last && r.rank > 0 ? '<div class="pchd">' + grp[r.rank] + '</div>' : ''; last = r.rank;
         return hd + '<div class="pcop' + (i === cur ? ' on' : '') + (r.v === sel.value ? ' sel' : '') + '" data-pc="' + i + '">' + esc(r.t) + (r.sub ? '<i>' + esc(r.sub) + '</i>' : '') + '</div>';
       }).join('') + (rows.length > shown.length ? '<div class="pchd">' + (rows.length - shown.length) + '곳 더 — 글자를 더 넣어 주세요</div>' : '') +
         (q && !all ? '<div class="pcop pcmap" data-pcmap>🗺 지도에서 「' + esc(q) + '」 찾기</div>' : '') +
-        (!shown.length && !q ? '<div class="pchd">등록된 장소가 없습니다</div>' : '');
-      dd.hidden = false;
+        (!shown.length && !q ? '<div class="pchd">등록된 ' + (lo ? '숙소가' : '장소가') + ' 없습니다</div>' : '');
+      dd.hidden = false; room();
     };
-    var choose = function (v) { if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } sync(); dd.hidden = true; };
+    var room = function () {   // 목록이 창 아래로 잘리면 그만큼 창을 올림 (입력칸은 보이게)
+      var c = box.parentNode; while (c && c !== document.body && !(c.scrollHeight > c.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(c).overflowY))) c = c.parentNode;
+      if (!c || c === document.body) return;
+      var cr = c.getBoundingClientRect(), over = dd.getBoundingClientRect().bottom + 8 - Math.min(cr.bottom, window.innerHeight);
+      if (over > 0) c.scrollTop += Math.max(0, Math.min(over, inp.getBoundingClientRect().top - cr.top - 12));
+    };
+    var choose = function (v) { if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: !!lo })); } sync(); dd.hidden = true; };
     var toMap = function () {
       var q = inp.value.trim(); dd.hidden = true;
-      if (sel.value) { sel.value = ''; sel.dispatchEvent(new Event('change')); }
-      sync(); openMap(q);
+      if (sel.value) { sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: !!lo })); }
+      sync(); if (lo) lo.map(q); else openMap(q);
     };
     inp.addEventListener('focus', function () { inp.select(); render(); });
     inp.addEventListener('input', render);
@@ -5787,7 +5794,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       { k: 'topic', l: '주제', type: 'select', code: 'bucket_topic', req: 1, nokd: 1 },
       { k: 'topic', l: '구분', type: 'select', src: 'btops', req: 1, row: 'k', kd: 1 },
       { k: 'sub', type: 'hidden', kd: 1 },   // 버킷은 소분류를 쓰지 않음 (예전에 저장한 값은 시트에 그대로)
-      { k: 'place_id', l: '숙소 관리에서 고르기', type: 'select', src: 'stayPlaces' },
+      { k: 'place_id', l: '등록된 숙소에서 고르기', type: 'select', src: 'stayPlaces' },
       { k: 'address', l: '장소', map: 1, ph: '오른쪽 지도 버튼으로 검색·선택' },
       { k: 'title', l: '명칭', req: 1, ph: '장소를 고르면 자동으로 채워집니다 (직접 입력 가능)' },
       { k: 'country', type: 'hidden' },
@@ -6084,7 +6091,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
           : '<div class="muted">아직 없습니다. Apps Script 에서 migrateV18 을 한 번 실행하거나 「구분 편집」으로 추가하세요.</div>');
     } else if (tab === 'places') {
       h = '<div class="bar">' + segHtml(ST.scope, 'places') + '<span class="meta">집과 여행 숙소. 여행 정보에서 출발지·숙박지로 골라 씁니다.</span>' + addBtn + '</div>' +
-        table(sortHeads('pl', ['구분', '지역', '명칭', '주소', '메모', '버킷']), sortRows('pl', d.places.filter(function (p) { return isBase(p) && inScope(p.country, ST.scope); })).map(function (p) {
+        table(sortHeads('pl', ['구분', '지역', '명칭', '주소', '메모', '버킷']), sortRows('pl', d.places.filter(function (p) { return isLodge(p) && inScope(p.country, ST.scope); })).map(function (p) {
             var bk = bkOfPlace(p.place_id);
             return { id: p.place_id, cells: [esc(areaLabel(p.country)), esc(p.region), '<b>' + esc(p.name) + '</b>',
               esc([p.address, p.address_detail].filter(Boolean).join(' ')), esc(p.memo),
@@ -6293,7 +6300,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         '<optgroup label="활동">' + acts.map(op).join('') + extra + '</optgroup>';
     }
     var list = [];
-    if (f.src === 'stayPlaces') list = ((ST.data && ST.data.places) || []).filter(isBase).map(function (p) { return [p.place_id, p.name + (p.region ? ' · ' + p.region : '')]; });
+    if (f.src === 'stayPlaces' || f.src === 'departs') list = lodgeOpts();
     if (f.opts) list = f.opts.map(function (x) { return [x, x]; });
     if (f.code) list = (ST.data.codes[f.code] || []).map(function (x) { return [x, x]; });
     if (f.src === 'people') list = ST.data.people.map(function (p) { return [p.person_id, p.name]; });
@@ -6312,7 +6319,6 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         return [x.item_id, dotDate(x.date).slice(5) + ' ' + (x.time ? x.time + ' ' : '') + nm + (x.event ? ' (' + x.event + ')' : '')];
       });
     if (f.src === 'buckets') list = (ST.data.bucket || []).map(function (b) { return [b.bucket_id, '[' + b.topic + '] ' + b.title + (b.region ? ' · ' + b.region : '')]; });
-    if (f.src === 'departs') list = ST.data.places.filter(isBase).map(function (p) { return [p.place_id, p.name]; });
     if (f.src === 'wallets') list = ST.data.methods.filter(function (m) { return m.fx_wallet === 'Y'; })
       .map(function (m) { return [m.method_id, m.name + (m.wallet_currency ? ' (' + m.wallet_currency + ')' : '')]; });
     if (f.src === 'opentrips') {   // 계획·확정 여행 (이미 연결된 여행은 상태와 상관없이 함께)
@@ -6414,6 +6420,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       else if (f.type === 'hidden') { h += '<input type="hidden" name="' + f.k + '" value="' + esc(v) + '">'; return; }
       else if (f.type === 'select') {
         ctl = '<select id="' + name + '" name="' + f.k + '">' + options(f, v) + '</select>';
+        if (f.src === 'departs') ctl = '<div class="addrrow">' + ctl + '<button type="button" class="mapbtn" data-dep-map title="지도에서 출발지 찾아 새로 등록 (고른 곳이 있으면 위치 고치기)" aria-label="지도에서 출발지 찾기">' + ico('pin') + '</button></div>';
         if (f.mapPick) ctl = '<div class="addrrow">' + ctl + '<button type="button" class="mapbtn" data-map title="지도에서 장소 찾기·위치 고치기" aria-label="지도에서 장소 찾기">' +
           '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></button></div>' +
           '<div class="hint" id="regionInfo">' + esc(placeHint(v, rec)) + '</div>';
@@ -6464,7 +6471,10 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     form.dataset.preset = JSON.stringify(preset);
     if ($('dlg').hidden) hpush('dlg');
     $('dlg').hidden = false;
-    if (tab === 'trips') { tripAuto(); Array.prototype.forEach.call(form.querySelectorAll('.stayrow'), stayPhFill); }
+    if (tab === 'trips') {
+      tripAuto(); Array.prototype.forEach.call(form.querySelectorAll('.stayrow'), function (w) { stayPhFill(w); lodgeCombo(w); });
+      var dep = $('f_depart_place_id'); if (dep) { dep.classList.add('st-place'); lodgeCombo(dep.closest('.addrrow')); }
+    }
     var first = form.querySelector('input:not([type=hidden]),select:not(.fhsel),textarea'); if (first && !isPhone()) first.focus();   // 제목 줄의 상태 칸은 건너뜀. 폰은 키보드가 화면을 가리니 자동으로 커서 안 넣음
     tripReqMark();
     if (tab === 'preps') prepAttInit(rec ? String(rec.prep_id) : '');
@@ -6586,6 +6596,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
         ['country', 'region', 'lat', 'lng'].forEach(function (k) { if (el(k)) el(k).value = p[k] == null ? '' : p[k]; });
       });
       el('topic').addEventListener('change', pw); pw();
+      placeCombo(el('place_id'), { map: function (q) { MP.stayRow = null; openMap(q); } });
     }
     if (tab === 'fx_topups' && el('from_method_id')) {   // 옮겨 온 곳: 인출 가능한 카드 지갑만 (현금·받는 곳 자신은 뺌)
       var fmFilter = function () {
@@ -6646,6 +6657,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       .catch(function (x) { if (x && x.message === 'cancel') return; toast('실패: ' + (x.message || x)); });
   }
   function isBase(p) { return p.category === '거점' || p.category === '출발지' || p.category === '숙소'; }
+  function isLodge(p) {   // 숙소·집인지. 예전에 분류가 「관광」으로 잘못 저장된 숙소도 숙소 구분의 버킷·일정에 쓰였으면 숙소로 봄
+    if (isBase(p)) return true;
+    var id = String(p.place_id), nm = String(p.name || '').trim();
+    return ((ST.data && ST.data.bucket) || []).some(function (b) { return kRole({ kind: b.topic }) === '숙소' && (String(b.place_id || '') === id || (nm && String(b.title || '').trim() === nm)); }) ||
+      Object.keys(S.plans || {}).some(function (k) { return ((S.plans[k] || {}).items || []).some(function (i) { return String(i.place_id) === id && kRole(i) === '숙소'; }); });
+  }
+  function lodgeOpts() {   // 숙소·집 먼저, 그다음 나머지 장소
+    var a = (ST.data && ST.data.places) || [], f = a.filter(isLodge);
+    return f.concat(a.filter(function (p) { return f.indexOf(p) < 0; })).map(function (p) { return [p.place_id, p.name + (p.region ? ' · ' + p.region : '')]; });
+  }
 
   function costRow(c, kd, sb) {   // kd·sb: 일정 구분·세부 (창을 그리는 중에는 아직 입력 칸이 없어 직접 받음)
     c = c || {};
@@ -6684,11 +6705,13 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     var best = 'KRW', m = 0; Object.keys(n).forEach(function (k) { if (n[k] > m) { m = n[k]; best = k; } });
     return best;
   }
+  function lodgeCombo(w) {   // 숙박지 줄(.stayrow)·출발지 칸(.addrrow): 글자로 찾기, 없으면 지도에서 새로 등록
+    placeCombo(w.querySelector('.st-place'), { map: function (q) { MP.stayRow = w; openMap(q); } });
+  }
   function stayRow(y) {
     var val = y ? String(y.place_id) : '';
-    var lodg = ST.data.places.filter(function (p) { return isBase(p) || String(p.place_id) === val; });   // 지금 고른 숙소는 분류가 달라도 보이게
-    var opts = '<option value="">숙박지 선택</option>' + lodg.map(function (p) {
-      return '<option value="' + esc(p.place_id) + '"' + (String(p.place_id) === val ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+    var opts = '<option value="">숙박지 선택</option>' + lodgeOpts().map(function (p) {
+      return '<option value="' + esc(p[0]) + '"' + (String(p[0]) === val ? ' selected' : '') + '>' + esc(p[1]) + '</option>';
     }).join('');
     var basis = (y && y.amount_basis) || '전체', cur = (y && y.currency) || 'KRW';
     var ytc = y && S.data ? tripCurs() : null;
@@ -6765,8 +6788,7 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
       var s1 = form.elements.namedItem('start_date'), e1 = form.elements.namedItem('end_date');
       var div = document.createElement('div');
       div.innerHTML = stayRow({ place_id: '', check_in: s1 ? s1.value : '', check_out: e1 ? e1.value : '' });
-      e.target.closest('[data-stay-add]').before(div.firstChild);
-      if (!ST.data.places.some(isBase)) $('formErr').textContent = 'Setting › 숙소에서 먼저 등록하세요.';
+      var nw = div.firstChild; e.target.closest('[data-stay-add]').before(nw); lodgeCombo(nw);
     }
     if (e.target.closest('[data-cost-add]')) {
       var dv = document.createElement('div');
@@ -6788,6 +6810,8 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (e.target.closest('[data-map]')) { e.preventDefault(); MP.stayRow = null; openMap(); }
     var sm = e.target.closest('[data-stay-map]');
     if (sm) { e.preventDefault(); MP.stayRow = sm.closest('.stayrow'); openMap(); }
+    var dm = e.target.closest('[data-dep-map]');
+    if (dm) { e.preventDefault(); MP.stayRow = dm.closest('.addrrow'); openMap(); }
   });
 
   /* ---------- 버킷리스트 주제 편집 ---------- */
@@ -7181,15 +7205,16 @@ html.aphone .pband{display:none}   /* 여행·버킷·설정 상단 사진 띠 *
     if (MP.stayRow) {   // 숙박지: 고른 숙소가 있으면 위치만 고치고, 없으면 「숙소」 분류로 새로 등록해 선택
       var row = MP.stayRow, ssel = row.querySelector('.st-place'), spid = ssel.value;
       var snm = (MP.q || '').trim() || p.name || (p.address || '').split(',')[0];
-      $('mpOk').disabled = true; $('mpAddr').textContent = '숙소 저장 중…';
-      call('savePickedPlace', { place_id: spid, name: snm, address: p.address, lat: p.lat, lng: p.lng, country: p.country, region: p.region, category: '숙소', forceCategory: true }).then(function (np) {
+      $('mpOk').disabled = true; $('mpAddr').textContent = '저장 중…';
+      var isDep = !row.classList.contains('stayrow');
+      call('savePickedPlace', { place_id: spid, name: snm, address: p.address, lat: p.lat, lng: p.lng, country: p.country, region: p.region, category: isDep ? '거점' : '숙소', forceCategory: !isDep }).then(function (np) {
         var ex = ST.data.places.filter(function (x) { return String(x.place_id) === String(np.place_id); })[0];
         if (ex) { for (var k in np) ex[k] = np[k]; } else ST.data.places.push(np);
         Array.prototype.forEach.call(form.querySelectorAll('.st-place'), function (sl) {
-          if (!sl.querySelector('option[value="' + np.place_id + '"]')) { var o = document.createElement('option'); o.value = np.place_id; o.textContent = np.name; sl.appendChild(o); }
+          if (!sl.querySelector('option[value="' + np.place_id + '"]')) { var o = document.createElement('option'); o.value = np.place_id; o.textContent = np.name + (np.region ? ' · ' + np.region : ''); sl.appendChild(o); }
         });
-        ssel.value = np.place_id; ST.stale = true;
-        closeMap(); toast(spid ? '숙소 위치를 고쳤습니다' : '새 숙소로 등록했습니다: ' + np.name);
+        ssel.value = np.place_id; ST.stale = true; if (ssel._pc) ssel._pc.sync(); ssel.dispatchEvent(new Event('change', { bubbles: true }));
+        closeMap(); toast(spid ? (isDep ? '출발지' : '숙소') + ' 위치를 고쳤습니다' : '새 ' + (isDep ? '출발지로' : '숙소로') + ' 등록했습니다: ' + np.name);
       }).catch(function (e) { $('mpOk').disabled = false; $('mpAddr').textContent = '저장 실패: ' + (e.message || e); });
       return;
     }
